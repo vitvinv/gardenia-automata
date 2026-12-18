@@ -1,12 +1,6 @@
 {
   "gardens": [
     {
-      "dir": "digital-garden-AR",
-      "slug": "digital-garden",
-      "title": "Digital Garden",
-      "welcome": false
-    },
-    {
       "dir": "gardens/thesunkenblimp",
       "slug": "thesunkenblimp",
       "title": "The Sunken Blimp Garden",

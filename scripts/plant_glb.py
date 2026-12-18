@@ -1,10 +1,10 @@
 """
 Headless plant GLB regenerator (PlantStudio core + headless Blender decimation).
 
-Reads per-plant JSON configs from `digital-garden-AR/src/assets/plants/*.json`,
+Reads per-plant JSON configs from the garden's `src/assets/plants/*.json`,
 grows each plant deterministically at `day = today - planted_date` using the
 pure-Python PlantStudio core (plantstudio_blender/core), and writes one GLB per
-plant to `digital-garden-AR/src/assets/plants/{plant_id}.glb`.
+plant to that dir's `{plant_id}.glb`.
 
 Per-plant JSON schema:
     {

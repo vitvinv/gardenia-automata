@@ -629,13 +629,13 @@ export const createPostFX = (world, initialConfig = {}) => {
       failed = true
       lastError = error && error.stack ? error.stack : String(error)
       lastRoute = 'fallback-after-error'
-      console.warn('[Digital Garden] PostFX disabled after a render error.', error)
+      console.warn('[Garden] PostFX disabled after a render error.', error)
       try {
         renderer.setRenderTarget(null)
         originalRender(scene, camera)
       } catch (fallbackError) {
         lastError = fallbackError && fallbackError.stack ? fallbackError.stack : String(fallbackError)
-        console.warn('[Digital Garden] Direct render fallback failed.', fallbackError)
+        console.warn('[Garden] Direct render fallback failed.', fallbackError)
       }
     }
   }
