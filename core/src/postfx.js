@@ -179,18 +179,6 @@ const getUrlOverrides = () => {
       override.toneMap.contrast = params.get('fxContrast')
     }
   }
-  if (tonemap !== undefined || params.has('fxExposure') || params.has('fxContrast')) {
-    override.toneMap = {}
-    if (tonemap !== undefined) {
-      override.toneMap.enabled = tonemap
-    }
-    if (params.has('fxExposure')) {
-      override.toneMap.exposure = params.get('fxExposure')
-    }
-    if (params.has('fxContrast')) {
-      override.toneMap.contrast = params.get('fxContrast')
-    }
-  }
 
   return override
 }

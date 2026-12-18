@@ -1,0 +1,7 @@
+{
+  "mode": "stages",
+  "count": 10,
+  "window_minutes": 6,
+  "asset": "assets/gardens/garden_stage_{nn}.glb",
+  "planted_key": "garden_planted_thesunkenblimp"
+}

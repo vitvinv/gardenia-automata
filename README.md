@@ -1,37 +1,77 @@
-# Digital Garden ⚘
+# Gardenia Automata ⚘
 
-This is my art project (work in progress). Each garden is a sticker placed in a public space. Anyone can scan this sticker with a phone camera and see a 3D garden inside it, that grows as days are passing by. I am also planning to add a feature to "water" this garden to speed up its growth or perhaps support its life.
+An art project (work in progress). Each garden is a sticker placed in public
+space. Anyone can scan the sticker with a phone camera and see a 3D garden
+inside it, growing as time passes. You can walk past the sticker every day and
+see the garden growing.
 
 **Live:** https://garden.v-e-v.org/
 
-The core of this garden is a rewritten 1997 PlantStudio by Cynthia F. Kurtz and Paul D. Fernhout. I have used a coding agent to update the code and make it work both in headless mode (for growth simulation on server) and as a Blender addon (for plant arrangement). Then I brought it to life with 8th Wall.
+The plants come from a rewritten 1997 PlantStudio by Cynthia F. Kurtz and Paul
+D. Fernhout — updated to run headless (growth simulation + GLB export) and as a
+Blender addon (plant arrangement). The AR layer is built with 8th Wall Studio.
 
 ## What it is
 
-- **WebAR viewer** (`digital-garden-AR/`) — point your camera at the garden
-  sticker image target (MindAR) and a virtual plant grows in place.
-- **Daily growth pipeline** — the garden advances every day (`grow.yml`),
-  and each push to `main` regenerates the per-day plant GLBs
-  (`scripts/plant_glb.py`) and redeploys the site (`.github/workflows/deploy.yml`).
+- **Gardens** (`gardens/<slug>/`) — each garden is a self-contained 8th Wall
+  Studio project (webpack build, image tracking, PostFX) deployed at `/<slug>/`.
+- **Shared engine** (`core/`) — the single source of truth for build config and
+  shared runtime modules; copied into every garden by `scripts/sync_core.py`.
+- **Plant GLB pipeline** — `scripts/plant_glb.py` regenerates per-day plant
+  GLBs from JSON configs (`grow.yml`, currently disabled — gardens use staged
+  growth instead).
 
 ## Repository layout
 
 | Path | What |
 |---|---|
-| `digital-garden-AR/` | WebAR app (webpack build, MindAR image tracking, postfx). Docs: `digital-garden-AR/README.md` |
-| `scripts/` | Headless plant → GLB regenerator + compare/audit tooling. Docs: `scripts/README.md` |
-| `plantstudio_blender/` | Pure-Python core + plant data used by the growth pipeline and CI tests (Blender-UI parts live in the full addon) |
+| `core/` | Shared engine: webpack config, PostFX, staged growth, camera guard, new-garden template |
+| `gardens/<slug>/` | One 8th Wall Studio project per garden (assets, scene, image targets) |
+| `gardens.json` | Garden registry: dir → slug, title, welcome page flag |
+| `scripts/` | `sync_core.py`, `new_garden.py`, plant GLB regenerator, compare/audit tooling |
+| `plantstudio_blender/` | Pure-Python core + plant data used by the growth pipeline and CI tests |
 | `.github/workflows/` | `deploy.yml` (Pages deploy), `grow.yml` (daily growth), `test-addon.yml` (core tests) |
 | `AGENTS.md` | Commit rules for AI agents working in this repo |
 
+## Adding a new garden
+
+```bash
+python scripts/new_garden.py rudbeckia-hirta --title "Rudbeckia hirta"
+```
+
+This copies `core/template/` into `gardens/rudbeckia-hirta/`, syncs the shared
+engine, runs `npm install`, registers the garden in `gardens.json`, and prints
+the Studio steps. After Studio created the image target files:
+
+```bash
+python scripts/new_garden.py --register-target rudbeckia-hirta
+```
+
+That rewrites `gardens/<slug>/src/targets.js` from `image-targets/*.json` —
+the list `XR8.XrController.configure({imageTargetData})` receives.
+
+## Editing the shared engine
+
+Edit `core/`, then:
+
+```bash
+python scripts/sync_core.py            # copy core/ into every garden
+python scripts/sync_core.py --check    # fail if a garden copy drifted
+```
+
+Never edit the synced copies inside `gardens/<slug>/` directly
+(`config/`, `src/postfx.js`, `src/postfx-init.js`, `src/growth.js`,
+`src/camera-guard.js`).
+
 ## Growth model
 
-- One config per plant: `digital-garden-AR/src/assets/plants/<plant_id>.json`
-  with `species`, `seed`, and strict ISO `planted_date` (e.g. `2026-06-08`).
-- `plant_id` = `lowercase(species)_<seed>`, e.g. `daylily_280`.
-- The plant's shape corresponds to `age = today − planted_date` at every deploy.
-- The Blender addon's **export with metadata** button authors these configs
-  (`planted_date = today − age`), never hand-typed.
+- **Staged growth** — `gardens/<slug>/src/growth-config.json`:
+  `mode: "stages"`, `count` stage GLBs, `window_minutes` per stage, `asset`
+  template (`assets/gardens/garden_stage_{nn}.glb`), `planted_key`
+  (`garden_planted_<slug>`, set by the welcome page). `mode: "none"` disables.
+- **Per-plant growth** (legacy) — one config per plant with `species`, `seed`
+  and strict ISO `planted_date`; `plant_glb.py` exports the plant at
+  `age = today − planted_date`. `plant_id = lowercase(species)_<seed>`.
 
 ## The addon
 
@@ -41,6 +81,9 @@ The growth simulation comes from the
 
 ## Development
 
-- GLB regeneration: `python scripts/plant_glb.py [--day YYYY-MM-DD] [--no-compress]`
+- Sync shared engine: `python scripts/sync_core.py`
+- New garden: `python scripts/new_garden.py <slug> --title "..."` (see above)
+- Build one garden: `cd gardens/<slug> && npm ci && npm run build`
+- GLB regeneration: `python scripts/plant_glb.py [--plants-dir DIR] [--day YYYY-MM-DD] [--no-compress]`
 - Core tests: `python -m pytest plantstudio_blender/tests/`
-- AR app dev: see `digital-garden-AR/README.md`
+- Garden docs: `gardens/<slug>/README.md`

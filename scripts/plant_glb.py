@@ -60,8 +60,22 @@ from plantstudio_blender.core.tdo_parser import TdoLibrary
 from plantstudio_blender.core.decimate import simplify_mesh
 
 DATA_DIR = ROOT / "plantstudio_blender" / "data"
-DEFAULT_PLANTS_DIR = ROOT / "digital-garden-AR" / "src" / "assets" / "plants"
 BLENDER_SCRIPT = ROOT / "scripts" / "blender_decimate.py"
+
+
+def default_plants_dir():
+    """Auto-detect the plants dir: the one garden in gardens.json that has
+    src/assets/plants/*.json configs. Returns None when ambiguous or empty."""
+    try:
+        gardens = json.loads((ROOT / "gardens.json").read_text(encoding="utf-8")).get("gardens", [])
+    except (OSError, json.JSONDecodeError):
+        return None
+    candidates = []
+    for g in gardens:
+        d = ROOT / str(g.get("dir", "")) / "src" / "assets" / "plants"
+        if d.is_dir() and any(d.glob("*.json")):
+            candidates.append(d)
+    return candidates[0] if len(candidates) == 1 else None
 
 # Headless Blender Decimate modifier settings.
 DECIMATE_MODE = "COLLAPSE"
@@ -285,8 +299,9 @@ def regenerate_plant(config, plants_dir, day_override=None, compress=True,
 
 def main():
     parser = argparse.ArgumentParser(description="Regenerate plant GLBs headlessly.")
-    parser.add_argument("--plants-dir", type=str, default=str(DEFAULT_PLANTS_DIR),
-                        help="Directory containing plant JSON configs")
+    parser.add_argument("--plants-dir", type=str, default=None,
+                        help="Directory containing plant JSON configs "
+                             "(default: the garden in gardens.json with plant configs)")
     parser.add_argument("--day", type=str, default=None,
                         help="Override 'today' as YYYY-MM-DD (for determinism tests)")
     parser.add_argument("--no-compress", action="store_true",
@@ -307,7 +322,10 @@ def main():
         print("WARNING: no Blender binary found; decimation falls back to the "
               "pure-Python QEM decimator")
 
-    plants_dir = Path(args.plants_dir)
+    plants_dir = Path(args.plants_dir) if args.plants_dir else default_plants_dir()
+    if plants_dir is None:
+        parser.error("no --plants-dir given and no unique garden in gardens.json "
+                     "has src/assets/plants/*.json)")
     if not plants_dir.is_dir():
         print(f"ERROR: plants dir not found at {plants_dir}")
         sys.exit(1)

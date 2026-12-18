@@ -6,23 +6,33 @@ deleted custom components (Pause Video on Image Target Lost, Coconut
 Spawner, Toggle SLAM on Found), a missing camera, missing image targets
 and missing assets - which crash the runtime at startup.
 
-Usage: python scripts/strip_scene.py [--dry-run] [--write]
+Usage: python scripts/strip_scene.py <garden-slug> [--dry-run] [--write]
+e.g.   python scripts/strip_scene.py thesunkenblimp --dry-run
 """
 import json
 import sys
 from pathlib import Path
 
-SCENE = Path(__file__).resolve().parent.parent / "digital-garden-AR" / "src" / ".expanse.json"
+GARDENS_DIR = Path(__file__).resolve().parent.parent / "gardens"
 
 
 def main():
-    dry = "--dry-run" in sys.argv
-    write = "--write" in sys.argv
+    args = sys.argv[1:]
+    dry = "--dry-run" in args
+    write = "--write" in args
+    slugs = [a for a in args if not a.startswith("--")]
+    if not slugs:
+        print("usage: python scripts/strip_scene.py <garden-slug> [--dry-run] [--write]")
+        sys.exit(1)
+    scene_path = GARDENS_DIR / slugs[0] / "src" / ".expanse.json"
+    if not scene_path.is_file():
+        print(f"scene not found: {scene_path}")
+        sys.exit(1)
     if not (dry or write):
         print("pass --dry-run to inspect or --write to save")
         sys.exit(1)
 
-    scene = json.loads(SCENE.read_text(encoding="utf-8"))
+    scene = json.loads(scene_path.read_text(encoding="utf-8"))
     objs, spaces = scene["objects"], scene["spaces"]
     entry = scene["entrySpaceId"]
     print(f"entry space: {spaces[entry]['name']}")
@@ -58,8 +68,8 @@ def main():
 
     scene["objects"] = new_objs
     scene["spaces"] = new_spaces
-    SCENE.write_text(json.dumps(scene, indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {SCENE}")
+    scene_path.write_text(json.dumps(scene, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {scene_path}")
 
 
 if __name__ == "__main__":

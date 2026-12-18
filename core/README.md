@@ -1,0 +1,35 @@
+# core — shared engine, gardens are thin
+
+`core/` is the single source of truth for everything the gardens share.
+Garden folders (`gardens/<slug>/`) are 8th Wall Studio projects: self-contained
+folders the Desktop app opens and `npm run build` compiles.
+
+## What is synced into every garden
+
+`python scripts/sync_core.py` copies these files from `core/` into each
+`gardens/<slug>/`:
+
+| From `core/` | To garden | What |
+|---|---|---|
+| `config/` | `config/` | webpack config + plugins (entry, dev8, asset loader, cache-bust) |
+| `src/postfx.js` | `src/postfx.js` | PostFX library (bloom, pixelation, tone map) |
+| `src/postfx-init.js` | `src/postfx-init.js` | PostFX bootstrap (`setupPostFX`) |
+| `src/growth.js` | `src/growth.js` | staged growth (`setupGrowth`) |
+| `src/camera-guard.js` | `src/camera-guard.js` | camera-error overlay (`addCameraErrorGuard`) |
+
+Rules:
+- Edit the **core** copy, never the garden copy — the next `sync_core.py` overwrites it.
+- `python scripts/sync_core.py --check` exits non-zero if any garden copy drifted.
+- The synced copies are committed (Studio and CI need them without running sync first).
+
+## template/ — what a new garden starts from
+
+`scripts/new_garden.py` copies `core/template/` to `gardens/<slug>/` and applies
+`sync_core.py` on top. Template scene = the reference scene from the retired
+Digital Garden: entry Space + Camera (world/AR, tracking disabled) +
+Directional Light + Ambient Light, no objects and no image target.
+
+Per-garden files (never synced — edit in the garden):
+`src/app.js`, `src/growth-config.json`, `src/fx-config.json`, `src/index.html`,
+`src/targets.js`, `src/.expanse.json`, `src/assets/`, `image-targets/`,
+`package.json`, `tsconfig.json`, `.gitattributes`.

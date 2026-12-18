@@ -18,8 +18,8 @@ project changes when a target is updated from source.
 
 Usage:
   python scripts/update_image_target.py <garden-dir> <canonical-base> [new-base]
-  python scripts/update_image_target.py thesunkenblimp-garden thesunkengarden-target            # auto-detect new set
-  python scripts/update_image_target.py thesunkenblimp-garden thesunkengarden-target thesunkengarden-target-2
+  python scripts/update_image_target.py gardens/thesunkenblimp thesunkengarden-target            # auto-detect new set
+  python scripts/update_image_target.py gardens/thesunkenblimp thesunkengarden-target thesunkengarden-target-2
   add --dry-run to preview
 """
 

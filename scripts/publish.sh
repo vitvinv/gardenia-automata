@@ -16,7 +16,9 @@ if [ -n "${GITHUB_TOKEN:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
         "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 fi
 
-PLANTS_DIR="$ROOT/digital-garden-AR/src/assets/plants"
+# Garden whose plant GLBs get published (override with GARDEN_SLUG=...).
+GARDEN_SLUG="${GARDEN_SLUG:-thesunkenblimp}"
+PLANTS_DIR="$ROOT/gardens/$GARDEN_SLUG/src/assets/plants"
 
 DRY_RUN=false
 if [[ "${1:-}" == "--dry-run" ]]; then

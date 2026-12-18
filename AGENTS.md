@@ -25,12 +25,19 @@ this project to function — keep them on disk only, outside git.
 
 ## About this project
 
-Digital garden. Published via GitHub Pages.
-- CI: `.github/workflows/deploy.yml` — deploy; `grow.yml` — daily growth;
+Gardenia Automata — an AR art project. Published via GitHub Pages at garden.v-e-v.org.
+- CI: `.github/workflows/deploy.yml` — deploy; `grow.yml` — daily growth (disabled);
   `test-addon.yml` — addon core tests.
+- Shared engine: `core/` is canonical; `python scripts/sync_core.py` copies it into
+  each `gardens/<slug>/` (`config/`, `src/postfx.js`, `src/postfx-init.js`,
+  `src/growth.js`, `src/camera-guard.js`). Never hand-edit those copies in a garden;
+  edit `core/` and sync. `python scripts/sync_core.py --check` must stay green.
+- New garden: `python scripts/new_garden.py <slug> --title "..."`, then after Studio
+  creates the target files: `python scripts/new_garden.py --register-target <slug>`
+  (rewrites `src/targets.js` — image targets must be listed there to be tracked).
 - Growth uses pure Python: `plantstudio_blender/core/` + `plantstudio_blender/data/`
   (Blender-dependent code is never committed — enforced in `.gitignore`).
-- AR viewing: `digital-garden-AR/` (WebAR page over exported GLB).
+- AR viewing: `gardens/<slug>/` — one 8th Wall Studio project per garden.
 - Core tests: `pytest` in `plantstudio_blender/tests/`.
 
 ## graphify
