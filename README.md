@@ -35,6 +35,9 @@ Blender addon (plant arrangement). The AR layer is built with 8th Wall Studio.
 
 ## Adding a new garden
 
+Or skip the CLI: double-click `garden.bat` in the repo root — a menu that runs
+the same steps (new garden, register targets, sync core, open garden folder).
+
 ```bash
 python scripts/new_garden.py rudbeckia-hirta --title "Rudbeckia hirta"
 ```
