@@ -32,11 +32,16 @@ Garden (with its `background.glb` + `hider.glb`), `{{SLUG}}` placeholders:
     ├─ Camera (world/AR, world tracking disabled)
     ├─ Directional Light
     ├─ Ambient Light
-    └─ Garden — image target "{{SLUG}}-sticker"
+    └─ Garden — image target "{{SLUG}}-sticker" (identity transform: pos 0, scale 1)
        └─ Card
-          ├─ background.glb (assets/background.glb)
-          │  └─ hider.glb (assets/hider.glb, material: hider)
-          └─ {{SLUG}}.glb — the plant slot (assets/plants/{{SLUG}}.glb)
+          ├─ background.glb (assets/background.glb) — fixture
+          │  └─ hider.glb (assets/hider.glb, material: hider) — fixture
+          └─ {{SLUG}}.glb — plant slot, identity transform (assets/plants/{{SLUG}}.glb)
+
+Target space = 3:4 box, 1.0 wide x 1.3333 tall, origin at its centre, Y up,
+Z toward the camera. Blender: model against a 1.0 x 1.3333 m plate on XZ at
+the origin, front facing -Y; 1 m = sticker width; export +Y up -> object at
+scale 1, position 0 lands exactly as modelled.
 
 Per-garden files (never synced — edit in the garden):
 `src/app.js`, `src/growth-config.json`, `src/fx-config.json`, `src/index.html`,

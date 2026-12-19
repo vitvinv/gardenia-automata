@@ -10,12 +10,14 @@ Usage:
   python scripts/add_image_target.py <slug> <image> [--crop L,T,W] [--name NAME] [--force]
 
   slug      garden slug from gardens.json
-  image     sticker artwork (PNG/JPG)
+  image     sticker artwork (PNG/JPG) — for a square sticker sheet the
+            trackable region is still a 3:4 box: either pass --crop around the
+            artwork, or leave it out for the CLI's centered 3:4 default
   --crop    tracking box in ORIGINAL image pixels: left,top,width
             (or left,top,width,height). 8th Wall targets are always a 3:4
             portrait (or 4:3 landscape) box: a 3-number crop gets
             height = round(width * 4 / 3); a 4-number crop is validated against
-            that ratio. Without --crop the CLI picks its default centered crop.
+            that ratio.
   --name    target name (default "<slug>-sticker" — the name the garden
             template's Garden object references in src/.expanse.json)
   --force   overwrite an existing target with the same name
@@ -66,46 +68,42 @@ def parse_crop(text: str):
     return left, top, width, height, orientation
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description="Generate an 8th Wall image target for a garden.")
-    parser.add_argument("slug", help="garden slug (from gardens.json)")
-    parser.add_argument("image", help="sticker image file")
-    parser.add_argument("--crop", default=None, help="left,top,width[,height] in original pixels")
-    parser.add_argument("--name", default=None, help="target name (default <slug>-sticker)")
-    parser.add_argument("--force", action="store_true", help="overwrite existing target files")
-    args = parser.parse_args(argv)
+def clean_arg(value):
+    """cmd.exe drag & drop wraps paths in quotes; tolerate that."""
+    return None if value is None else value.strip().strip('"').strip("'")
 
-    # cmd.exe drag & drop wraps paths in quotes; tolerate that
-    args.image = args.image.strip().strip('"').strip("'")
-    args.slug = args.slug.strip().strip('"')
-    if args.crop:
-        args.crop = args.crop.strip().strip('"')
 
-    _, entry = new_garden.find_entry(args.slug)
+def generate_target(slug: str, image, crop=None, name=None, force=False):
+    """Generate target files for a garden and register them. Raises SystemExit on failure."""
+    slug = clean_arg(slug)
+    image = clean_arg(image)
+    crop = clean_arg(crop)
+
+    _, entry = new_garden.find_entry(slug)
     if not entry:
-        sys.exit(f"ERROR: unknown garden '{args.slug}' (not in gardens.json)")
+        raise SystemExit(f"ERROR: unknown garden '{slug}' (not in gardens.json)")
     garden = ROOT / entry["dir"]
     if not garden.is_dir():
-        sys.exit(f"ERROR: garden dir not found: {garden}")
+        raise SystemExit(f"ERROR: garden dir not found: {garden}")
 
-    image = Path(args.image).expanduser().resolve()
-    if not image.is_file():
-        sys.exit(f"ERROR: image not found: {image}")
+    img = Path(image).expanduser().resolve()
+    if not img.is_file():
+        raise SystemExit(f"ERROR: image not found: {img}")
 
-    name = args.name or f"{args.slug}-sticker"
+    name = name or f"{slug}-sticker"
     targets_dir = garden / "image-targets"
     targets_dir.mkdir(parents=True, exist_ok=True)
     existing = sorted(targets_dir.glob(f"{name}.*"))
-    if existing and not args.force:
-        sys.exit(f"ERROR: target '{name}' already exists in {targets_dir} "
-                 f"(use --force to overwrite)")
+    if existing and not force:
+        raise SystemExit(f"ERROR: target '{name}' already exists in {targets_dir} "
+                         f"(use --force to overwrite)")
 
     if not shutil.which("npx"):
-        sys.exit("ERROR: npx not found on PATH (Node.js is required for the 8th Wall target CLI)")
+        raise SystemExit("ERROR: npx not found on PATH (Node.js is required for the 8th Wall target CLI)")
 
-    answers = [str(image), "1"]
-    if args.crop:
-        left, top, width, height, orientation = parse_crop(args.crop)
+    answers = [str(img), "1"]
+    if crop:
+        left, top, width, height, orientation = parse_crop(crop)
         # The CLI derives the 3:4 box from `width` for portrait crops and from
         # the long side for landscape crops (see image-target-cli/interactive.js).
         answers += ["n", orientation, str(top), str(left), str(width)]
@@ -115,13 +113,13 @@ def main(argv=None):
     answers += [str(targets_dir), name]
 
     payload = "\n".join(answers) + "\n"
-    print(f"generating target '{name}' from {image.name} …")
+    print(f"generating target '{name}' from {img.name} …")
     proc = subprocess.run(["npx", "--yes", CLI_SPEC], input=payload, text=True,
                           capture_output=True, cwd=str(ROOT), shell=(sys.platform == "win32"))
     if proc.returncode != 0 or not (targets_dir / f"{name}.json").exists():
         print(proc.stdout[-4000:])
         print(proc.stderr[-4000:], file=sys.stderr)
-        sys.exit("ERROR: image-target CLI failed")
+        raise SystemExit("ERROR: image-target CLI failed")
 
     meta = json.loads((targets_dir / f"{name}.json").read_text(encoding="utf-8"))
     props = meta.get("properties", {})
@@ -131,8 +129,20 @@ def main(argv=None):
     for p in sorted(targets_dir.glob(f"{name}*")):
         print("  " + p.name)
 
-    new_garden.register_targets(args.slug, garden)
+    new_garden.register_targets(slug, garden)
     print(f"\nDone. Open {garden} in 8th Wall Studio — the target is already in place.")
+    return name
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Generate an 8th Wall image target for a garden.")
+    parser.add_argument("slug", help="garden slug (from gardens.json)")
+    parser.add_argument("image", help="sticker image file")
+    parser.add_argument("--crop", default=None, help="left,top,width[,height] in original pixels")
+    parser.add_argument("--name", default=None, help="target name (default <slug>-sticker)")
+    parser.add_argument("--force", action="store_true", help="overwrite existing target files")
+    args = parser.parse_args(argv)
+    generate_target(args.slug, args.image, crop=args.crop, name=args.name, force=args.force)
     return 0
 
 

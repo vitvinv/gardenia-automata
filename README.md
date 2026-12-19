@@ -74,6 +74,26 @@ Never edit the synced copies inside `gardens/<slug>/` directly
 (`config/`, `src/postfx.js`, `src/postfx-init.js`, `src/growth.js`,
 `src/camera-guard.js`).
 
+## Blender → 8th Wall: units and placement
+
+The image target's local space in Studio is a **3:4 rectangle 1.0 wide × 1.3333
+tall**, centred at the origin (0,0,0), lying in the XY plane (X right, Y up,
+Z toward the viewer — the camera side).
+
+Model in the same space in Blender, so nothing needs adjusting in Studio:
+
+- sticker reference rectangle: **1.0 × 1.3333 Blender metres**, centred at the
+  world origin, standing in the XZ plane, front facing **−Y** (Blender front view);
+- 1 Blender metre = the full sticker width: place and scale everything against
+  that plate (a plant twice as tall as the sticker is 2.67 m tall);
+- export glTF/GLB with default "+Y up" (Blender Z-up → glTF Y-up);
+- in the garden scene the plant object under `Garden` (image target) has
+  position 0, rotation 0, **scale 1** — the exported file lands exactly where
+  you modelled it. `background.glb` / `hider.glb` are fixed furniture; don't touch them.
+
+The template scene follows this rule: `Garden` = image target entity with
+identity transform, `{{SLUG}}.glb` = plant slot with identity transform.
+
 ## Growth model
 
 - **Staged growth** — `gardens/<slug>/src/growth-config.json`:

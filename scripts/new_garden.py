@@ -110,7 +110,7 @@ def find_entry(slug: str):
     return data, None
 
 
-def create_garden(slug: str, title: str, install: bool):
+def create_garden(slug: str, title: str, install: bool, sticker=None, crop=None):
     if not SLUG_RE.match(slug):
         sys.exit(f"ERROR: bad slug '{slug}' (lowercase letters, digits and dashes only)")
 
@@ -159,21 +159,32 @@ def create_garden(slug: str, title: str, install: bool):
             if res.returncode != 0:
                 print("WARNING: npm install failed — run it manually in the garden folder")
 
+    # 5. optional: generate the sticker target straight from an image
+    if sticker:
+        import add_image_target
+        add_image_target.generate_target(slug, sticker, crop=crop)
+
+    if sticker:
+        target_step = (f"  2. Sticker target '{slug}-sticker' was generated from the image — it is\n"
+                       f"     already in image-targets/ and src/targets.js; nothing to add in Studio.\n")
+    else:
+        target_step = (f"  2. Add an Image Target named '{slug}-sticker' — Studio derives the name\n"
+                       f"     from the uploaded image file, so upload '{slug}-sticker.png' (or\n"
+                       f"     rename it in Studio). Or generate it from the CLI:\n"
+                       f"       python scripts/add_image_target.py {slug} <sticker.png> [--crop L,T,W]\n")
     print(f"""
 Next steps for '{slug}':
-  The scene already has the reference structure from Digital Garden:
+  Target space: 3:4 box (1.0 wide x 1.3333 tall), origin at centre, Y up,
+  Z toward the camera. Scene is wired against it with identity transforms:
     Garden (image target '{slug}-sticker') -> Card -> background.glb (+ hider.glb)
                                                 -> '{slug}.glb' (your plant)
   1. Open gardens/{slug} in the 8th Wall Desktop app.
-  2. Add an Image Target named '{slug}-sticker' (Studio derives the name from
-     the uploaded image file — upload '{slug}-sticker.png' or rename the target
-     in Studio). The Garden object already points at that target name.
-  3. Put your plant GLB at src/assets/plants/{slug}.glb (replaces the placeholder;
-     the scene object '{slug}.glb' points there). background.glb / hider.glb
-     stay as they are.
-  4. Register the new target in code:
-       python scripts/new_garden.py --register-target {slug}
-  5. Build locally (optional):  cd gardens/{slug} && npm run build
+{target_step}  3. Put your plant GLB at src/assets/plants/{slug}.glb — modelled in Blender
+     against a 1.0 x 1.3333 m plate in XZ at the origin, front facing -Y
+     (1 m = sticker width; export +Y up). The object sits at position 0,
+     scale 1 — it lands exactly where modelled, no Studio tweaks.
+  4. Register the target in code: python scripts/new_garden.py --register-target {slug}
+  5. Build locally (optional): cd gardens/{slug} && npm run build
   6. Commit and push:
        git add gardens/{slug} gardens.json
        git commit -m "feat({slug}): new garden"
@@ -190,6 +201,10 @@ def main(argv=None):
     parser.add_argument("slug", nargs="?", help="garden slug (lowercase-dashes)")
     parser.add_argument("--title", default=None, help="display title (default: slug)")
     parser.add_argument("--no-install", action="store_true", help="skip npm install")
+    parser.add_argument("--sticker", default=None, metavar="IMAGE",
+                        help="sticker image — also generate the image target from it")
+    parser.add_argument("--crop", default=None, metavar="L,T,W[,H]",
+                        help="tracking box in sticker pixels for --sticker (default: centered 3:4)")
     parser.add_argument("--register-target", metavar="SLUG",
                         help="regenerate gardens/<slug>/src/targets.js only")
     args = parser.parse_args(argv)
@@ -206,7 +221,8 @@ def main(argv=None):
 
     if not args.slug:
         parser.error("slug is required (or use --register-target <slug>)")
-    create_garden(args.slug, args.title or args.slug, install=not args.no_install)
+    create_garden(args.slug, args.title or args.slug, install=not args.no_install,
+                  sticker=args.sticker, crop=args.crop)
     return 0
 
 

@@ -24,12 +24,21 @@ Slug: `{{SLUG}}` → `/{{SLUG}}/` on the site.
 `src/.expanse.json` is the Digital Garden reference structure with this
 garden's names substituted — nothing to place by hand:
 
-- `Garden` — image-target entity; `imageTarget.name` = `{{SLUG}}-sticker`.
-  In Studio add the Image Target under that name (upload `{{SLUG}}-sticker.png`).
+- `Garden` — image-target entity; `imageTarget.name` = `{{SLUG}}-sticker`,
+  transform = identity (position 0, scale 1).
 - `Card` — container for everything that sits on the sticker.
-- `background.glb` + `hider.glb` — board/hider meshes, keep as is.
-- `{{SLUG}}.glb` — your plant slot: put the GLB at
+- `background.glb` + `hider.glb` — board/hider fixtures, keep as is.
+- `{{SLUG}}.glb` — your plant slot at position 0, scale 1: put the GLB at
   `src/assets/plants/{{SLUG}}.glb`.
+
+### Blender units (so Studio needs no tweaks)
+
+The image target's local space is a 3:4 rectangle **1.0 wide × 1.3333 tall**,
+centred at the origin, XY plane, Y up, Z toward the camera. Model against a
+matching reference plate in Blender: 1.0 × 1.3333 m, centred at the world
+origin in the XZ plane, front facing −Y. 1 metre = sticker width. Export GLB
+with default "+Y up" → the object at scale 1, position 0 lands exactly where
+you put it.
 
 ## Usage
 

@@ -51,6 +51,20 @@ if defined TITLE (
   %PY% scripts\new_garden.py "%SLUG%"
 )
 echo.
+set "IMG="
+set /p "IMG=Sticker image path (drag the file here, Enter = skip): "
+if not defined IMG goto :new_done
+set "IMG=%IMG:"=%"
+set "CROP="
+set /p "CROP=Crop left,top,width in pixels (Enter = centered 3:4 default): "
+if not defined CROP goto :new_target_default
+set "CROP=%CROP:"=%"
+%PY% scripts\add_image_target.py "%SLUG%" "%IMG%" --crop "%CROP%"
+goto :new_done
+:new_target_default
+%PY% scripts\add_image_target.py "%SLUG%" "%IMG%"
+:new_done
+echo.
 pause
 goto :menu
 
@@ -67,13 +81,14 @@ set /p "IMG=Sticker image path (drag the image file here): "
 if not defined IMG goto :menu
 set "IMG=%IMG:"=%"
 set "CROP="
-set /p "CROP=Crop left,top,width in pixels (Enter = default 3:4 crop): "
+set /p "CROP=Crop left,top,width in pixels (Enter = centered 3:4 default): "
+if not defined CROP goto :target_default
 set "CROP=%CROP:"=%"
-if defined CROP (
-  %PY% scripts\add_image_target.py "%SLUG%" "%IMG%" --crop "%CROP%"
-) else (
-  %PY% scripts\add_image_target.py "%SLUG%" "%IMG%"
-)
+%PY% scripts\add_image_target.py "%SLUG%" "%IMG%" --crop "%CROP%"
+goto :target_done
+:target_default
+%PY% scripts\add_image_target.py "%SLUG%" "%IMG%"
+:target_done
 echo.
 pause
 goto :menu
