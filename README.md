@@ -94,6 +94,20 @@ Model in the same space in Blender, so nothing needs adjusting in Studio:
 The template scene follows this rule: `Garden` = image target entity with
 identity transform, `{{SLUG}}.glb` = plant slot with identity transform.
 
+### Where exported files go
+
+| What | Blender export | Put it here | Ends up in |
+|---|---|---|---|
+| board | `background.glb` | `core/assets/background.glb` | every garden `src/assets/` |
+| hider | `hider.glb` | `core/assets/hider.glb` | every garden `src/assets/` |
+| plant | `<slug>.glb` | `gardens/<slug>/src/assets/plants/<slug>.glb` | that garden only |
+
+After replacing a shared file run `python scripts/sync_core.py` (or `garden.bat`
+→ `4`) — it lands in every garden's `src/assets/` (legacy `thesunkenblimp` has
+`"core_assets": false` and keeps its own furniture). Export format: glTF Binary
+(`.glb`), Selection only, keep the file names — names are what the scene
+objects point at.
+
 ## Growth model
 
 - **Staged growth** — `gardens/<slug>/src/growth-config.json`:

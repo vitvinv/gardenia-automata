@@ -40,6 +40,13 @@ SYNCED_FILES = [
 # whole directories copied recursively
 SYNCED_DIRS = ["config"]
 
+# Shared furniture (board + hider) — the same in every garden that opts in.
+# Legacy gardens opt out with "core_assets": false in gardens.json.
+SHARED_ASSET_FILES = [
+    ("assets/background.glb", "src/assets/background.glb"),
+    ("assets/hider.glb", "src/assets/hider.glb"),
+]
+
 # template/ is scaffold material for new_garden.py — never synced into gardens
 IGNORED_TOP = {"template", "README.md"}
 
@@ -62,7 +69,7 @@ def _rel_files(base: Path):
     return sorted(p.relative_to(base) for p in base.rglob("*") if p.is_file())
 
 
-def sync_garden(garden: Path, check: bool = False):
+def sync_garden(garden: Path, check: bool = False, shared_assets: bool = True):
     """Copy core/ into one garden folder. Returns list of drift descriptions."""
     drift = []
 
@@ -78,7 +85,8 @@ def sync_garden(garden: Path, check: bool = False):
         dst.write_bytes(src.read_bytes())
         drift.append(rel)
 
-    for src_rel, dst_rel in SYNCED_FILES:
+    pairs = list(SYNCED_FILES) + (SHARED_ASSET_FILES if shared_assets else [])
+    for src_rel, dst_rel in pairs:
         sync_one(CORE / src_rel, garden / dst_rel)
 
     for dir_rel in SYNCED_DIRS:
@@ -120,7 +128,7 @@ def main(argv=None):
         if not gdir.is_dir():
             print(f"skip {slug}: {gdir} does not exist")
             continue
-        drift = sync_garden(gdir, check=args.check)
+        drift = sync_garden(gdir, check=args.check, shared_assets=entry.get("core_assets", True))
         total_drift += len(drift)
         if args.check:
             if drift:

@@ -16,6 +16,11 @@ folders the Desktop app opens and `npm run build` compiles.
 | `src/postfx-init.js` | `src/postfx-init.js` | PostFX bootstrap (`setupPostFX`) |
 | `src/growth.js` | `src/growth.js` | staged growth (`setupGrowth`) |
 | `src/camera-guard.js` | `src/camera-guard.js` | camera-error overlay (`addCameraErrorGuard`) |
+| `assets/background.glb` | `src/assets/background.glb` | shared board fixture (same in every garden) |
+| `assets/hider.glb` | `src/assets/hider.glb` | shared hider fixture (scene entity uses material `hider`) |
+
+Legacy gardens keep their own furniture: `"core_assets": false` in `gardens.json`
+(`thesunkenblimp`).
 
 Rules:
 - Edit the **core** copy, never the garden copy — the next `sync_core.py` overwrites it.
@@ -34,9 +39,12 @@ Garden (with its `background.glb` + `hider.glb`), `{{SLUG}}` placeholders:
     ├─ Ambient Light
     └─ Garden — image target "{{SLUG}}-sticker" (identity transform: pos 0, scale 1)
        └─ Card
-          ├─ background.glb (assets/background.glb) — fixture
-          │  └─ hider.glb (assets/hider.glb, material: hider) — fixture
+          ├─ background.glb (assets/background.glb, synced from core/assets/) — fixture
+          │  └─ hider.glb (assets/hider.glb, material: hider, synced) — fixture
           └─ {{SLUG}}.glb — plant slot, identity transform (assets/plants/{{SLUG}}.glb)
+
+All three objects have identity transforms (pos 0, scale 1): whatever is
+exported from Blender in the sticker space below lands in place with no tweaks.
 
 Target space = 3:4 box, 1.0 wide x 1.3333 tall, origin at its centre, Y up,
 Z toward the camera. Blender: model against a 1.0 x 1.3333 m plate on XZ at
