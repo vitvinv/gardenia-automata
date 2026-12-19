@@ -31,8 +31,26 @@ import bpy
 GARDEN = "rudbeckia-hirta"
 TARGET = "rudbeckia-hirta-sticker"
 
-ROOT = Path(__file__).resolve().parents[2]
+# The repo root is found by walking up from this script; if the script was
+# copied elsewhere (e.g. into a .blend folder), this fallback is used.
+REPO_ROOT_FALLBACK = Path(r"C:\Users\vitvin_v\dev\gardenia-automata")
+
+
+def _resolve_root():
+    here = Path(globals().get("__file__") or "").resolve()
+    for parent in (here.parent, *here.parents):
+        if (parent / "gardens" / GARDEN / "image-targets").is_dir():
+            return parent
+    if REPO_ROOT_FALLBACK.is_dir():
+        return REPO_ROOT_FALLBACK
+    raise SystemExit(
+        f"sticker_plate: cannot find the gardenia-automata repo "
+        f"(no gardens/{GARDEN}/image-targets found upwards from {here})")
+
+
+ROOT = _resolve_root()
 TARGETS_DIR = ROOT / "gardens" / GARDEN / "image-targets"
+print(f"[sticker_plate] repo root: {ROOT}")
 
 meta = json.loads((TARGETS_DIR / f"{TARGET}.json").read_text(encoding="utf-8"))
 props = meta["properties"]
