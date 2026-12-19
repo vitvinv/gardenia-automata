@@ -55,6 +55,12 @@ that plate AND the sticker art plane, aligned via the target json's crop
 (`GARDEN`/`TARGET` constants at the top) — the tracked area lies exactly under
 the plate; use it to fit the hider to the printed artwork.
 
+Working Blender file: `core/blender/gardenia-automata.blend` (sticker art +
+plate refs, `background`, `hider`, `black-eyed_Susan_4118(.001/.002)`).
+Exports: `background` -> `core/assets/background.glb`, `hider` ->
+`core/assets/hider.glb`, all three Susan objects -> `gardens/rudbeckia-hirta/
+src/assets/plants/rudbeckia-hirta.glb` (Selection only, glTF Binary, +Y up).
+
 Per-garden files (never synced — edit in the garden):
 `src/app.js`, `src/growth-config.json`, `src/fx-config.json`, `src/index.html`,
 `src/targets.js`, `src/.expanse.json`, `src/assets/`, `image-targets/`,

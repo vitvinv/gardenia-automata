@@ -35,3 +35,4 @@ IMPROVEMENT_PLAN.md
 # Reference data for compare tests stays on disk only — never committed
 examples/
 plan.md
+*.blend1
