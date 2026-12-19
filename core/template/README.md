@@ -37,8 +37,9 @@ garden's names substituted — nothing to place by hand:
 2. In the desktop app, click "Open" and select this folder (`gardens/{{SLUG}}`)
 3. To connect to a mobile device, follow https://8th.io/connect-device
 4. Image targets: https://8thwall.org/docs/studio/guides/xr/image-targets
-5. After adding a target in Studio, register it in code:
-   `python scripts/new_garden.py --register-target {{SLUG}}`
+5. After adding a target in Studio (or generating it with
+   `python scripts/add_image_target.py <slug> <image.png> [--crop L,T,W]`),
+   register it in code: `python scripts/new_garden.py --register-target {{SLUG}}`
 
 ## Building
 

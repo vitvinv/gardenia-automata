@@ -44,14 +44,22 @@ python scripts/new_garden.py rudbeckia-hirta --title "Rudbeckia hirta"
 
 This copies `core/template/` into `gardens/rudbeckia-hirta/`, syncs the shared
 engine, runs `npm install`, registers the garden in `gardens.json`, and prints
-the Studio steps. After Studio created the image target files:
+the Studio steps.
+
+The sticker target is generated from the sticker image without Studio (the
+official 8th Wall image-target CLI wrapped; same files Studio creates):
 
 ```bash
-python scripts/new_garden.py --register-target rudbeckia-hirta
+python scripts/add_image_target.py rudbeckia-hirta sticker.png --crop 649,152,1212
 ```
 
-That rewrites `gardens/<slug>/src/targets.js` from `image-targets/*.json` —
-the list `XR8.XrController.configure({imageTargetData})` receives.
+`--crop left,top,width` is the tracked box in the sticker's pixels — always a
+3:4 box (`height = width × 4/3`); omit `--crop` for the CLI's default crop.
+The target gets the name `<slug>-sticker`, which the template scene's `Garden`
+object already references. Targets added in Studio instead are wired with
+`python scripts/new_garden.py --register-target <slug>`. Both paths rewrite
+`gardens/<slug>/src/targets.js` — the list
+`XR8.XrController.configure({imageTargetData})` receives.
 
 ## Editing the shared engine
 

@@ -20,19 +20,21 @@ echo ====================================================
 echo   Gardenia Automata - gardens
 echo ====================================================
 echo   1. New garden (scaffold + npm install)
-echo   2. Register garden image targets (after Studio)
-echo   3. Sync core/ into all gardens
-echo   4. Check core/ copies did not drift
-echo   5. Open garden folder in Explorer
+echo   2. Add image target from sticker image (8th Wall CLI)
+echo   3. Register image targets added in Studio (targets.js)
+echo   4. Sync core/ into all gardens
+echo   5. Check core/ copies did not drift
+echo   6. Open garden folder in Explorer
 echo   0. Exit
 echo.
 set "CHOICE="
 set /p "CHOICE=Choose: "
 if "%CHOICE%"=="1" goto :new_garden
-if "%CHOICE%"=="2" goto :register
-if "%CHOICE%"=="3" goto :sync
-if "%CHOICE%"=="4" goto :check
-if "%CHOICE%"=="5" goto :open
+if "%CHOICE%"=="2" goto :add_target
+if "%CHOICE%"=="3" goto :register
+if "%CHOICE%"=="4" goto :sync
+if "%CHOICE%"=="5" goto :check
+if "%CHOICE%"=="6" goto :open
 if "%CHOICE%"=="0" goto :end
 goto :menu
 
@@ -47,6 +49,30 @@ if defined TITLE (
   %PY% scripts\new_garden.py "%SLUG%" --title "%TITLE%"
 ) else (
   %PY% scripts\new_garden.py "%SLUG%"
+)
+echo.
+pause
+goto :menu
+
+:add_target
+echo.
+echo Gardens in gardens\:
+dir /b /ad gardens
+echo.
+set "SLUG="
+set /p "SLUG=Garden slug: "
+if not defined SLUG goto :menu
+set "IMG="
+set /p "IMG=Sticker image path (drag the image file here): "
+if not defined IMG goto :menu
+set "IMG=%IMG:"=%"
+set "CROP="
+set /p "CROP=Crop left,top,width in pixels (Enter = default 3:4 crop): "
+set "CROP=%CROP:"=%"
+if defined CROP (
+  %PY% scripts\add_image_target.py "%SLUG%" "%IMG%" --crop "%CROP%"
+) else (
+  %PY% scripts\add_image_target.py "%SLUG%" "%IMG%"
 )
 echo.
 pause
