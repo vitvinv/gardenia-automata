@@ -48,6 +48,7 @@ SUBSTITUTE_FILES = [
     "README.md",
     "src/index.html",
     "src/growth-config.json",
+    "src/.expanse.json",
 ]
 
 
@@ -91,6 +92,10 @@ def register_targets(slug: str, garden: Path):
         stems = {Path(n).stem for n in names}
         for missing in sorted(scene_targets - stems):
             print(f"  WARNING: scene references image target '{missing}' but image-targets/{missing}.json is absent")
+            hint = [n for n in names]
+            if len(hint) == 1:
+                print(f"  hint: Studio created {hint[0]} — rename its json + resource files to '{missing}.*' "
+                      f"(update_image_target.py) or point the scene's imageTarget at '{Path(hint[0]).stem}'")
         for unplaced in sorted(stems - scene_targets):
             print(f"  note: {unplaced}.json is registered but no scene object uses it "
                   f"(add an Image Target object in Studio)")
@@ -156,12 +161,16 @@ def create_garden(slug: str, title: str, install: bool):
 
     print(f"""
 Next steps for '{slug}':
+  The scene already has the reference structure from Digital Garden:
+    Garden (image target '{slug}-sticker') -> Card -> background.glb (+ hider.glb)
+                                                -> '{slug}.glb' (your plant)
   1. Open gardens/{slug} in the 8th Wall Desktop app.
-  2. Add an Image Target (upload the sticker art) and save — Studio writes
-     image-targets/*.json + images and the Image Target object in the scene.
-  3. Put your GLBs into src/assets/ and arrange objects in the scene.
-     Staged growth: assets/gardens/garden_stage_01..NN.glb (see
-     src/growth-config.json; set "mode": "none" to disable).
+  2. Add an Image Target named '{slug}-sticker' (Studio derives the name from
+     the uploaded image file — upload '{slug}-sticker.png' or rename the target
+     in Studio). The Garden object already points at that target name.
+  3. Put your plant GLB at src/assets/plants/{slug}.glb (replaces the placeholder;
+     the scene object '{slug}.glb' points there). background.glb / hider.glb
+     stay as they are.
   4. Register the new target in code:
        python scripts/new_garden.py --register-target {slug}
   5. Build locally (optional):  cd gardens/{slug} && npm run build
@@ -169,6 +178,10 @@ Next steps for '{slug}':
        git add gardens/{slug} gardens.json
        git commit -m "feat({slug}): new garden"
        git push origin main
+
+  Growth: src/growth-config.json is mode "none" (static single plant). For
+  staged growth set "mode": "stages" and add assets/gardens/garden_stage_01..NN.glb
+  objects to the scene (see gardens/thesunkenblimp).
 """)
 
 

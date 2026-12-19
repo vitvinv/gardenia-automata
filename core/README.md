@@ -25,9 +25,18 @@ Rules:
 ## template/ — what a new garden starts from
 
 `scripts/new_garden.py` copies `core/template/` to `gardens/<slug>/` and applies
-`sync_core.py` on top. Template scene = the reference scene from the retired
-Digital Garden: entry Space + Camera (world/AR, tracking disabled) +
-Directional Light + Ambient Light, no objects and no image target.
+`sync_core.py` on top. Template scene = the full reference scene from Digital
+Garden (with its `background.glb` + `hider.glb`), `{{SLUG}}` placeholders:
+
+    Space "Garden"
+    ├─ Camera (world/AR, world tracking disabled)
+    ├─ Directional Light
+    ├─ Ambient Light
+    └─ Garden — image target "{{SLUG}}-sticker"
+       └─ Card
+          ├─ background.glb (assets/background.glb)
+          │  └─ hider.glb (assets/hider.glb, material: hider)
+          └─ {{SLUG}}.glb — the plant slot (assets/plants/{{SLUG}}.glb)
 
 Per-garden files (never synced — edit in the garden):
 `src/app.js`, `src/growth-config.json`, `src/fx-config.json`, `src/index.html`,

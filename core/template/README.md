@@ -19,6 +19,18 @@ Slug: `{{SLUG}}` → `/{{SLUG}}/` on the site.
 - `src/.expanse.json` — the 8th Wall Studio scene.
 - `src/assets/`, `image-targets/` — garden GLBs and sticker target files.
 
+## Scene (already wired)
+
+`src/.expanse.json` is the Digital Garden reference structure with this
+garden's names substituted — nothing to place by hand:
+
+- `Garden` — image-target entity; `imageTarget.name` = `{{SLUG}}-sticker`.
+  In Studio add the Image Target under that name (upload `{{SLUG}}-sticker.png`).
+- `Card` — container for everything that sits on the sticker.
+- `background.glb` + `hider.glb` — board/hider meshes, keep as is.
+- `{{SLUG}}.glb` — your plant slot: put the GLB at
+  `src/assets/plants/{{SLUG}}.glb`.
+
 ## Usage
 
 1. Install the [8th Wall Desktop App](https://8thwall.org/downloads)
