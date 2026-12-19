@@ -42,6 +42,10 @@ Target space = 3:4 box, 1.0 wide x 1.3333 tall, origin at its centre, Y up,
 Z toward the camera. Blender: model against a 1.0 x 1.3333 m plate on XZ at
 the origin, front facing -Y; 1 m = sticker width; export +Y up -> object at
 scale 1, position 0 lands exactly as modelled.
+Helper `core/blender/sticker_plate.py` (Blender Scripting -> Run Script) adds
+that plate AND the sticker art plane, aligned via the target json's crop
+(`GARDEN`/`TARGET` constants at the top) — the tracked area lies exactly under
+the plate; use it to fit the hider to the printed artwork.
 
 Per-garden files (never synced — edit in the garden):
 `src/app.js`, `src/growth-config.json`, `src/fx-config.json`, `src/index.html`,
