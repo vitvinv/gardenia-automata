@@ -47,6 +47,17 @@ jobs:
               mv "$SITE/$SLUG/index.html" "$SITE/$SLUG/app.html"
               sed -e "s/{{TITLE}}/$TITLE/g" -e "s/{{SLUG}}/$SLUG/g" \
                 scripts/site/welcome.html > "$SITE/$SLUG/index.html"
+            elif [ "$WELCOME" = "weekly" ]; then
+              # RU/EN intro page for weekly-cycle gardens (growth-config.json: mode "weekly"
+              # or a static garden with mode "none"); forwards ?age= to the AR page.
+              CFG="$DIR/src/growth-config.json"
+              MODE=$(jq -r '.mode // "none"' "$CFG")
+              COUNT=$(jq -r '.count // 1' "$CFG")
+              ASSET=$(jq -r '.asset // "assets/gardens/garden_stage_{nn}.glb"' "$CFG")
+              mv "$SITE/$SLUG/index.html" "$SITE/$SLUG/app.html"
+              sed -e "s/{{TITLE}}/$TITLE/g" -e "s/{{SLUG}}/$SLUG/g" \
+                -e "s/{{MODE}}/$MODE/g" -e "s/{{COUNT}}/$COUNT/g" -e "s|{{ASSET}}|$ASSET|g" \
+                scripts/site/welcome-weekly.html > "$SITE/$SLUG/index.html"
             fi
           done
           cp scripts/site/root-index.html "$SITE/index.html"

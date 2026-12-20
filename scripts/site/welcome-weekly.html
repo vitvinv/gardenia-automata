@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #ffffff; color: #111111;
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 24px; text-align: center;
+  }
+  h1 { font-size: 28px; font-weight: 700; margin: 0 0 16px; }
+  p { max-width: 34em; line-height: 1.55; font-size: 16px; margin: 8px 0; }
+  .note { color: #555555; font-size: 14px; }
+  .status { font-weight: 700; color: #111111; }
+  button#ok {
+    margin-top: 28px; padding: 16px 36px; font-size: 18px; font-family: inherit;
+    background: #111111; color: #ffffff; border: none; border-radius: 999px; cursor: pointer;
+  }
+  button#ok:active { transform: scale(0.98); }
+  .lang { position: fixed; top: 14px; right: 16px; font-size: 14px; }
+  .lang button {
+    background: none; border: none; padding: 4px 6px; font: inherit; color: #555555; cursor: pointer;
+  }
+  .lang button[aria-pressed="true"] { color: #111111; font-weight: 700; text-decoration: underline; }
+  .progress { margin-top: 18px; font-size: 14px; color: #555555; }
+  #loader { display: none; margin-top: 28px; }
+  #loader .bar {
+    width: 220px; height: 6px; margin: 0 auto 10px;
+    background: #e5e5e5; border-radius: 999px; overflow: hidden;
+  }
+  #loader .fill { width: 0%; height: 100%; background: #111111; border-radius: 999px; }
+</style>
+</head>
+<body>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+  </div>
+
+  <h1 data-i18n="title">A flower lives on this sticker.</h1>
+  <p data-i18n="point">Point your phone at the picture on the sticker and the flower will grow on top of it.</p>
+  <p class="note" data-i18n="camera">Your browser will ask for camera access. It is only used to show you the picture live. Nothing is recorded or sent anywhere.</p>
+  <p class="note" id="cycle" data-i18n="cycle" hidden>The flower has a weekly cycle. It is a sprout on Monday and in full bloom on Sunday, then it starts over. Come back to see where it is now.</p>
+  <p class="status" id="status" hidden></p>
+  <p class="note" data-i18n="home">Want to watch it from home? Enter the garden code from the sticker at garden.v-e-v.org.</p>
+  <button id="ok" data-i18n="open">Open the garden</button>
+  <div id="loader">
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="progress" id="pct"></div>
+  </div>
+  <script>
+    (function () {
+      // Weekly-cycle gardens only; keep the day math in sync with core/src/growth.js.
+      var WEEKLY = '{{MODE}}' === 'weekly';
+      var STAGE_COUNT = Number('{{COUNT}}') || 1;
+      var STAGE_ASSET = '{{ASSET}}';
+      var DAYS = 7;
+
+      var I18N = {
+        en: {
+          title: 'A flower lives on this sticker.',
+          point: 'Point your phone at the picture on the sticker and the flower will grow on top of it.',
+          camera: 'Your browser will ask for camera access. It is only used to show you the picture live. Nothing is recorded or sent anywhere.',
+          cycle: 'The flower has a weekly cycle. It is a sprout on Monday and in full bloom on Sunday, then it starts over. Come back to see where it is now.',
+          home: 'Want to watch it from home? Enter the garden code from the sticker at garden.v-e-v.org.',
+          open: 'Open the garden',
+          planting: 'Planting seeds… ',
+          planted: 'Planting seeds… done',
+          bloom: 'in full bloom.',
+          until: 'days until bloom: '
+        },
+        ru: {
+          title: 'На этом стикере живёт цветок.',
+          point: 'Наведи камеру телефона на картинку на стикере, и поверх неё вырастет цветок.',
+          camera: 'Браузер спросит доступ к камере. Она нужна только чтобы показать картинку вживую. Ничего не записывается и никуда не отправляется.',
+          cycle: 'У цветка недельный цикл. В понедельник это росток, в воскресенье он в полном цвету, потом всё начинается заново. Загляни и посмотри, на каком он сейчас дне.',
+          home: 'Хочешь смотреть дома? Введи код сада со стикера на garden.v-e-v.org.',
+          open: 'Открыть сад',
+          planting: 'Сажаем семена… ',
+          planted: 'Сажаем семена… готово',
+          bloom: 'цветок в полном цвету.',
+          until: 'до цветения дней: '
+        }
+      };
+
+      var LANG_KEY = 'garden_lang';
+      var lang = 'en';
+      try { lang = localStorage.getItem(LANG_KEY); } catch (e) {}
+      if (lang !== 'en' && lang !== 'ru') {
+        lang = /^ru\b/i.test(navigator.language || '') ? 'ru' : 'en';
+      }
+
+      var btn = document.getElementById('ok');
+      var loader = document.getElementById('loader');
+      var fill = document.getElementById('fill');
+      var pct = document.getElementById('pct');
+      var statusEl = document.getElementById('status');
+      var cycleEl = document.getElementById('cycle');
+      var lastPct = 0;
+      var planted = false;
+
+      // Day of the cycle, 0 = Monday ... 6 = Sunday. ?age=N overrides the clock.
+      function cycleDay() {
+        var m = /[?&]age=([^&]*)/.exec(window.location.search);
+        if (m && m[1] !== '' && isFinite(Number(m[1]))) {
+          return Math.min(DAYS - 1, Math.max(0, Math.round(Number(m[1]))));
+        }
+        return (new Date().getDay() + 6) % 7;
+      }
+
+      function stageNow() {
+        return 1 + Math.round(cycleDay() * (STAGE_COUNT - 1) / (DAYS - 1));
+      }
+
+      function renderStatus() {
+        var left = DAYS - 1 - cycleDay();
+        statusEl.textContent = left === 0 ? I18N[lang].bloom : I18N[lang].until + left;
+      }
+
+      function renderPct() {
+        pct.textContent = planted ? I18N[lang].planted : I18N[lang].planting + lastPct + '%';
+      }
+
+      function applyLang() {
+        document.documentElement.lang = lang;
+        var nodes = document.querySelectorAll('[data-i18n]');
+        for (var i = 0; i < nodes.length; i++) {
+          nodes[i].textContent = I18N[lang][nodes[i].getAttribute('data-i18n')];
+        }
+        var langBtns = document.querySelectorAll('.lang button');
+        for (var j = 0; j < langBtns.length; j++) {
+          langBtns[j].setAttribute('aria-pressed', langBtns[j].getAttribute('data-lang') === lang ? 'true' : 'false');
+        }
+        if (WEEKLY) renderStatus();
+        renderPct();
+      }
+
+      document.querySelector('.lang').addEventListener('click', function (e) {
+        var next = e.target && e.target.getAttribute && e.target.getAttribute('data-lang');
+        if (!next || next === lang) return;
+        lang = next;
+        try { localStorage.setItem(LANG_KEY, lang); } catch (err) {}
+        applyLang();
+      });
+
+      if (WEEKLY) {
+        cycleEl.hidden = false;
+        statusEl.hidden = false;
+      }
+      applyLang();
+
+      // Stream a file and fold its bytes into the shared progress meter.
+      var received = 0, total = 0;
+      function fetchOne(url, weight) {
+        return fetch(url).then(function (res) {
+          var len = Number(res.headers.get('content-length')) || weight;
+          total += len;
+          if (!res.body || !res.body.getReader) {
+            received += len;
+            return null;
+          }
+          var reader = res.body.getReader();
+          function step(state) {
+            received += (state.value || {length: 0}).length;
+            render();
+            return reader.read().then(function (next) {
+              return next.done ? null : step(next);
+            });
+          }
+          render();
+          return step({});
+        }).catch(function () { total += weight; received += weight; render(); });
+      }
+
+      function render() {
+        var p = total ? Math.min(100, Math.floor((received / total) * 100)) : 0;
+        if (p === lastPct) return;
+        lastPct = p;
+        fill.style.width = p + '%';
+        renderPct();
+      }
+
+      var navigated = false;
+      function go() {
+        if (navigated) return;
+        navigated = true;
+        // Carry the query string over so ?age=N reaches the AR page.
+        window.location.href = 'app.html' + window.location.search;
+      }
+
+      btn.addEventListener('click', function () {
+        if (navigated) return;
+        btn.style.display = 'none';
+        loader.style.display = 'block';
+        renderPct();
+        // Warm the browser cache with the heavy files the AR page needs,
+        // so app.html boots from cache instead of a blank screen.
+        var files = [
+          'external/runtime/runtime.js',
+          'assets/background.glb',
+          'assets/hider.glb'
+        ];
+        if (WEEKLY) files.push(STAGE_ASSET.replace('{nn}', ('0' + stageNow()).slice(-2)));
+        setTimeout(go, 20000); // never trap the user on the loader
+        Promise.all(files.map(function (url, i) {
+          return fetchOne(url, i === 0 ? 4200000 : 150000);
+        })).then(render).then(function () {
+          planted = true;
+          renderPct();
+          go();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
