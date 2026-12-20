@@ -228,31 +228,29 @@
 
   function initPlant(plant) {
     var stageHost = document.querySelector('[data-grow-stage]');
-    var dayEl = document.querySelector('[data-grow-day]');
-    var toggle = document.getElementById('grow-toggle');
-    var viewer = null;
-    var currentDay = 0;
+    var weekEl = document.querySelector('[data-week]') || document.querySelector('.week');
 
-    // growth stages are Monday..Sunday (0..6). The loop always starts at the
-    // sprout so "watch it grow" reads from the beginning; ?age=N picks another
-    // starting stage.
-    function startDay() {
+    // the flower's week: Monday = stage 1 (sprout) ... Sunday = stage 7 (full
+    // bloom). The page shows the stage for the day the visitor came; ?age=N
+    // (0..6, 0 = Monday) overrides the clock.
+    function todayDay() {
       var m = /[?&]age=([^&]*)/.exec(window.location.search);
       if (m && m[1] !== '' && isFinite(Number(m[1]))) {
         return Math.min(6, Math.max(0, Math.round(Number(m[1]))));
       }
-      return 0;
+      return (new Date().getDay() + 6) % 7;
     }
 
+    var currentDay = todayDay();
+
     function paintDay() {
-      if (dayEl) {
-        var days = (dict().days || '').split('|');
-        dayEl.textContent = t('dayOf', { n: currentDay + 1, day: days[currentDay] || '' });
-      }
-      if (toggle && viewer) {
-        var playing = viewer.isPlaying();
-        toggle.setAttribute('data-state', playing ? 'playing' : 'paused');
-        toggle.setAttribute('aria-label', playing ? t('pause') : t('play'));
+      if (!weekEl) return;
+      var days = weekEl.querySelectorAll('.week__day');
+      for (var i = 0; i < days.length; i++) {
+        var on = i === currentDay;
+        days[i].classList.toggle('is-today', on);
+        if (on) days[i].setAttribute('aria-current', 'true');
+        else days[i].removeAttribute('aria-current');
       }
     }
 
@@ -272,7 +270,6 @@
       paintDay();
     }
 
-    currentDay = startDay();
     paintDay();
 
     if (stageHost && plant.stages && plant.stages.length) {
@@ -280,25 +277,11 @@
         return mod.mount(stageHost, {
           stages: plant.stages,
           instances: plant.instances || null,
-          day: currentDay,
-          autoplay: true,   // growth is the content; only the turntable spin respects reduced motion
-          onChange: function (i) { currentDay = i; paintDay(); }
+          day: currentDay
         });
-      }).then(function (v) {
-        viewer = v;
-        paintDay();
-        if (toggle) {
-          toggle.addEventListener('click', function () {
-            viewer.setPlaying(!viewer.isPlaying());
-            paintDay();
-          });
-        }
       }).catch(function () {
         if (stageHost) stageHost.classList.add('grow3d__stage--failed');
-        if (toggle) toggle.hidden = true;
       });
-    } else if (toggle) {
-      toggle.hidden = true;
     }
 
     window.GardenSite.onChange(paint);

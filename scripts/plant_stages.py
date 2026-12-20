@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate the 7 growth stages (GLB) the plant page plays in three.js.
+"""Regenerate the 7 day stages (GLB) the plant page shows in three.js.
 
     python scripts/plant_stages.py            # all gardens in STAGES
     python scripts/plant_stages.py ranunculus # one garden
@@ -9,11 +9,13 @@ no Draco, no decimation) at a given age in days, written to
 scripts/site/growth/<slug>/<n>.glb (n = 1..7, Monday..Sunday).
 
 The ages below are the ones that match the AR plants in the .blend:
-buttercup_5957 is the buttercup at day 57 (5131 v), black-eyed_Susan_4118 is
-the Black-eyed Susan at ~day 68 (the AR scene has three copies of it, placed
-with the node transforms of the garden's plant.glb — the page viewer re-applies
-those). Early stages sit close together, late ones further apart, so the growth
-reads as a week from sprout to full bloom.
+buttercup_5957 is the buttercup at day 57 (5131 v) and black-eyed_Susan_4118 is
+the Wildflowers-library 'black-eyed Susan' (lowercase b — NOT the 'Black-eyed
+Susan' entries of the other .pla files, those are a different, orange-flowered
+plant) at day 58 (1507 v / 1908 f, exactly the AR counts and palette). The AR
+scene holds three copies of the Susan, placed with the node transforms of the
+garden's plant.glb — the page viewer re-applies those. Early stages sit closer
+together, late ones further apart, so the week reads as sprout -> full bloom.
 
 Generated GLBs carry vertex colours and no material: the page viewer sets
 metalness 0 / DoubleSide, otherwise the glTF default (metalness 1) renders
@@ -32,7 +34,7 @@ BASE_DATE = dt.date(2026, 12, 14)   # only the differences between days matter
 
 STAGES = {
     "ranunculus": {"species": "buttercup", "seed": 5957, "days": [3, 8, 14, 22, 33, 45, 57]},
-    "rudbeckia-hirta": {"species": "Black-eyed Susan", "seed": 4118, "days": [6, 12, 20, 30, 43, 56, 68]},
+    "rudbeckia-hirta": {"species": "black-eyed Susan", "seed": 4118, "days": [4, 8, 14, 22, 32, 44, 58]},
 }
 
 

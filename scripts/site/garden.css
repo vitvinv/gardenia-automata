@@ -4,7 +4,8 @@
    tiles, segmented switches with a grey knob. Light background only. */
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
+  --stage-bg: #ffffff;     /* backdrop behind the 3D flower (light page) */
   --ink: #1f1f1f;          /* headings, active states (v-e-v.org emphasis) */
   --text: #2f2f2f;         /* body, buttons */
   --muted: #4f4f4f;        /* secondary text */
@@ -30,6 +31,25 @@
   --ctl-h: 36px;
   --gap: clamp(26px, 7vh, 60px);
   --r: 8px;
+}
+
+/* Dark mode: the site follows the system / browser colour scheme, so a
+   dark-mode extension or the OS setting turns everything dark — including
+   the backdrop of the 3D flower (--stage-bg). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --stage-bg: #111111;
+    --ink: #f4f4f4;
+    --text: #e4e4e4;
+    --muted: #b8b8b8;
+    --meta: #9a9a9a;
+    --ground: #111111;
+    --wash: #1b1b1b;
+    --line: rgba(255, 255, 255, .16);
+    --line-strong: rgba(255, 255, 255, .36);
+    --knob: rgba(255, 255, 255, .22);
+    --knob-edge: rgba(255, 255, 255, .2);
+  }
 }
 
 * { box-sizing: border-box; }
@@ -361,39 +381,32 @@ a { color: inherit; }
   position: relative;
   aspect-ratio: 4 / 5;
   border-radius: var(--r);
-  background: #111111;
+  border: 1px solid var(--line);
+  background: var(--stage-bg);
   overflow: hidden;
 }
 .grow3d__stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.grow3d__cap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-  font-size: var(--t-small);
+.grow3d__stage--failed { min-height: 200px; }
+
+/* the week under the flower: Day 1 — ... — Full Bloom • Come back tomorrow */
+.week {
+  margin: 10px 0 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.7;
+  letter-spacing: .02em;
   color: var(--meta);
 }
-.grow3d__day { flex: 1 1 auto; }
-.grow3d__toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin: -8px -8px -8px 0;
-  border: 1px solid transparent;
-  border-radius: var(--r);
-  background: none;
-  cursor: pointer;
-  color: var(--text);
-  transition: background .16s ease;
+.week__day { color: var(--meta); white-space: nowrap; }
+.week__day.is-today {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
-.grow3d__toggle:hover { background: var(--wash); border-color: var(--line); }
-.grow3d__toggle:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.grow3d__toggle svg { width: 13px; height: 13px; fill: currentColor; }
-.grow3d__toggle .icon-play { display: none; }
-.grow3d__toggle[data-state="paused"] .icon-play { display: block; }
-.grow3d__toggle[data-state="paused"] .icon-pause { display: none; }
+.week__sep { margin: 0 3px; opacity: .55; white-space: nowrap; }
+.week__hint { display: block; margin-top: 2px; color: var(--meta); }
 
 /* ── Print page ────────────────────────────────────────────────────────── */
 

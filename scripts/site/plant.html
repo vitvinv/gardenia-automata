@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{PLANT_NAME_EN}} — Gardenia Automata</title>
 <meta name="description" content="{{PLANT_DESC_EN}}">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -33,12 +34,9 @@
 
   <figure class="grow3d">
     <div class="grow3d__stage" data-grow-stage></div>
-    <figcaption class="grow3d__cap">
-      <span class="grow3d__day" data-grow-day></span>
-      <button type="button" class="grow3d__toggle" id="grow-toggle" aria-label="Pause" data-state="playing">
-        <svg class="icon-pause" viewBox="0 0 13 13" aria-hidden="true"><rect x="2" y="1" width="3" height="11"/><rect x="8" y="1" width="3" height="11"/></svg>
-        <svg class="icon-play" viewBox="0 0 13 13" aria-hidden="true"><path d="M3 1l9 5.5-9 5.5z"/></svg>
-      </button>
+    <figcaption class="week" data-week>
+      <span class="week__day" data-day="0" data-i18n="d1">Day 1</span><span class="week__sep" aria-hidden="true">&#8212;</span><span class="week__day" data-day="1" data-i18n="d2">Day 2</span><span class="week__sep" aria-hidden="true">&#8212;</span><span class="week__day" data-day="2" data-i18n="d3">Day 3</span><span class="week__sep" aria-hidden="true">&#8212;</span><span class="week__day" data-day="3" data-i18n="d4">Day 4</span><span class="week__sep" aria-hidden="true">&#8212;</span><span class="week__day" data-day="4" data-i18n="d5">Day 5</span><span class="week__sep" aria-hidden="true">&#8212;</span><span class="week__day" data-day="5" data-i18n="d6">Day 6</span><span class="week__sep" aria-hidden="true">&#8212;</span><span class="week__day" data-day="6" data-i18n="d7">Full Bloom</span>
+      <span class="week__hint" data-i18n="comeBack"><span aria-hidden="true">&#8226;</span> Come back tomorrow</span>
     </figcaption>
   </figure>
 
@@ -56,18 +54,14 @@ window.GARDEN_I18N = {
   en: {
     printSticker: 'Print the sticker',
     allGardens: '\u2190 All gardens',
-    dayOf: 'Day {n} of 7 \u2014 {day}',
-    days: 'Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday',
-    pause: 'Pause',
-    play: 'Play'
+    d1: 'Day 1', d2: 'Day 2', d3: 'Day 3', d4: 'Day 4', d5: 'Day 5', d6: 'Day 6', d7: 'Full Bloom',
+    comeBack: '<span aria-hidden="true">\u2022</span> Come back tomorrow'
   },
   ru: {
     printSticker: '\u0420\u0430\u0441\u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0441\u0442\u0438\u043a\u0435\u0440',
     allGardens: '\u2190 \u0412\u0441\u0435 \u0441\u0430\u0434\u044b',
-    dayOf: '\u0414\u0435\u043d\u044c {n} \u0438\u0437 7 \u2014 {day}',
-    days: '\u043f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a|\u0432\u0442\u043e\u0440\u043d\u0438\u043a|\u0441\u0440\u0435\u0434\u0430|\u0447\u0435\u0442\u0432\u0435\u0440\u0433|\u043f\u044f\u0442\u043d\u0438\u0446\u0430|\u0441\u0443\u0431\u0431\u043e\u0442\u0430|\u0432\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435',
-    pause: '\u041f\u0430\u0443\u0437\u0430',
-    play: '\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c'
+    d1: '\u0414\u0435\u043d\u044c 1', d2: '\u0414\u0435\u043d\u044c 2', d3: '\u0414\u0435\u043d\u044c 3', d4: '\u0414\u0435\u043d\u044c 4', d5: '\u0414\u0435\u043d\u044c 5', d6: '\u0414\u0435\u043d\u044c 6', d7: '\u0412 \u043f\u043e\u043b\u043d\u043e\u043c \u0446\u0432\u0435\u0442\u0443',
+    comeBack: '<span aria-hidden="true">\u2022</span> \u0412\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0439\u0441\u044f \u0437\u0430\u0432\u0442\u0440\u0430'
   }
 };
 </script>
