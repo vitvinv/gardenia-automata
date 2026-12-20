@@ -1,0 +1,23 @@
+{
+  "imagePath": "image-targets/rudbeckia-hirta-sticker_luminance.png",
+  "metadata": null,
+  "name": "rudbeckia-hirta-sticker",
+  "type": "PLANAR",
+  "properties": {
+    "top": 152,
+    "left": 649,
+    "width": 1212,
+    "height": 1616,
+    "isRotated": false,
+    "originalWidth": 1920,
+    "originalHeight": 1920
+  },
+  "resources": {
+    "originalImage": "rudbeckia-hirta-sticker_original.png",
+    "croppedImage": "rudbeckia-hirta-sticker_cropped.png",
+    "thumbnailImage": "rudbeckia-hirta-sticker_thumbnail.png",
+    "luminanceImage": "rudbeckia-hirta-sticker_luminance.png"
+  },
+  "created": 1797708326576,
+  "updated": 1797708326576
+}

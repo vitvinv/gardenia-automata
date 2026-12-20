@@ -1,0 +1,23 @@
+{
+  "imagePath": "image-targets/ranunculus-sticker_luminance.png",
+  "metadata": null,
+  "name": "ranunculus-sticker",
+  "type": "PLANAR",
+  "properties": {
+    "top": 152,
+    "left": 649,
+    "width": 1212,
+    "height": 1616,
+    "isRotated": false,
+    "originalWidth": 1920,
+    "originalHeight": 1920
+  },
+  "resources": {
+    "originalImage": "ranunculus-sticker_original.png",
+    "croppedImage": "ranunculus-sticker_cropped.png",
+    "thumbnailImage": "ranunculus-sticker_thumbnail.png",
+    "luminanceImage": "ranunculus-sticker_luminance.png"
+  },
+  "created": 1797766955601,
+  "updated": 1797766955601
+}

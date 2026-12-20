@@ -4,7 +4,20 @@
       "dir": "gardens/thesunkenblimp",
       "slug": "thesunkenblimp",
       "title": "The Sunken Blimp Garden",
-      "welcome": true
+      "welcome": true,
+      "core_assets": false
+    },
+    {
+      "dir": "gardens/rudbeckia-hirta",
+      "slug": "rudbeckia-hirta",
+      "title": "Black-Eyed Susan",
+      "welcome": "weekly"
+    },
+    {
+      "dir": "gardens/ranunculus",
+      "slug": "ranunculus",
+      "title": "Ranunculus",
+      "welcome": "weekly"
     }
   ]
 }
