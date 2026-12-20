@@ -1,5 +1,54 @@
 # scripts
 
+## Site pages (garden.v-e-v.org)
+
+`build_site.py` assembles the published `site/` folder from `scripts/site/` and
+the built gardens. The deploy workflow runs `npm run build` in every garden,
+copies `gardens/<dir>/dist/` to `site/<slug>/`, then calls the script:
+
+    python scripts/build_site.py --site site
+    python scripts/build_site.py --preview tmp/site-preview   # local, no npm build
+
+It renames `site/<slug>/index.html` (the built AR app) to `app.html` and writes
+the intro page to `index.html`; placeholders `{{TITLE}} {{SLUG}} {{MODE}}
+{{COUNT}} {{ASSET}}` come from `gardens.json` + the garden's
+`growth-config.json`.
+
+- `scripts/site/garden.css` — shared design system: tokens (ink `#111`, muted
+  `#555`, hairline `rgba(33,33,33,.14)` — same as v-e-v.org), header with the
+  brand mark and EN/RU switch, type scale, pill button + ghost button, text
+  links, code field, card grid (2 cols → 3 cols at 640 px), plant block, print
+  styles. One column width everywhere: `--measure: 34rem` (cards page: 44rem).
+- `scripts/site/garden.js` — plain script: EN/RU switch (`window.GARDEN_I18N`,
+  remembered in `localStorage.garden_lang`), `data-i18n` / `-href` / `-aria` /
+  `-alt` filling, sticker-code unlock, plant block fill, growth-clip toggle,
+  print button. Codes are checked with PBKDF2 via `crypto.subtle`.
+- `scripts/site/plant-card.js` — ES module loaded by a dynamic import only when
+  a card is opened: draws the garden's own `plant.glb` with three.js
+  (`scripts/site/vendor/three`, copied to `/vendor/three/`), slow turntable +
+  drag, pauses off-screen / hidden tab, still frame under reduced motion. If it
+  fails the card keeps the name strip (`card--nogl`).
+- Templates: `root-index.html` (cards page), `welcome-weekly.html` (plant
+  intro), `print.html` (printable sticker), `welcome.html` (unchanged legacy
+  intro for `"welcome": true` gardens — thesunkenblimp).
+- `scripts/site/plants.json` — per coded garden: EN/RU name and description,
+  Wikipedia link per language, growth clip + poster file names.
+- `scripts/site/cards/*.webp` — card art (640 px, q78); `media/` — growth clips
+  (h264, `+faststart`) and posters (`<slug>-grow-poster.webp`, 540 px);
+  `print/<slug>.webp` — 1200 px sticker art for the print page.
+- `scripts/site_codes.py` — sticker code → `gardens.json` `"code"` block:
+
+      python scripts/site_codes.py ranunculus 6682-5488   # print the block, paste it
+      python scripts/site_codes.py ranunculus             # re-derive from .agents/codes.local.json
+
+  `gardens.json` stores only `{salt, hash, iter}` (8-byte salt, PBKDF2-HMAC-
+  SHA256, 200000 iterations, 8 bytes); the plain code lives on the sticker and
+  in the gitignored `.agents/codes.local.json`. The root page derives the same
+  hash and compares; nothing is stored server-side, opened cards live in
+  `localStorage.gardenia_opened`.
+- A plant page accepts `?age=0..6` (0 = Monday) to override the day label and
+  forwards the query string to `app.html`.
+
 ## Gardens tooling
 
 - `sync_core.py` — copies the shared engine from `core/` into every garden

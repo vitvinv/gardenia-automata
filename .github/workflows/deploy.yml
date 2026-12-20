@@ -30,37 +30,21 @@ jobs:
           cache: npm
           cache-dependency-path: "gardens/*/package-lock.json"
 
-      - name: Build gardens
+      - name: Build gardens and site
         run: |
           SITE=site
           rm -rf "$SITE" && mkdir -p "$SITE"
           jq -c '.gardens[]' gardens.json | while read -r garden; do
             DIR=$(echo "$garden" | jq -r .dir)
             SLUG=$(echo "$garden" | jq -r .slug)
-            TITLE=$(echo "$garden" | jq -r '.title // .slug')
-            WELCOME=$(echo "$garden" | jq -r '.welcome // false')
             echo "Building $SLUG from $DIR"
             (cd "$DIR" && npm ci && npm run build)
             mkdir -p "$SITE/$SLUG"
             cp -r "$DIR/dist/." "$SITE/$SLUG/"
-            if [ "$WELCOME" = "true" ]; then
-              mv "$SITE/$SLUG/index.html" "$SITE/$SLUG/app.html"
-              sed -e "s/{{TITLE}}/$TITLE/g" -e "s/{{SLUG}}/$SLUG/g" \
-                scripts/site/welcome.html > "$SITE/$SLUG/index.html"
-            elif [ "$WELCOME" = "weekly" ]; then
-              # RU/EN intro page for weekly-cycle gardens (growth-config.json: mode "weekly"
-              # or a static garden with mode "none"); forwards ?age= to the AR page.
-              CFG="$DIR/src/growth-config.json"
-              MODE=$(jq -r '.mode // "none"' "$CFG")
-              COUNT=$(jq -r '.count // 1' "$CFG")
-              ASSET=$(jq -r '.asset // "assets/gardens/garden_stage_{nn}.glb"' "$CFG")
-              mv "$SITE/$SLUG/index.html" "$SITE/$SLUG/app.html"
-              sed -e "s/{{TITLE}}/$TITLE/g" -e "s/{{SLUG}}/$SLUG/g" \
-                -e "s/{{MODE}}/$MODE/g" -e "s/{{COUNT}}/$COUNT/g" -e "s|{{ASSET}}|$ASSET|g" \
-                scripts/site/welcome-weekly.html > "$SITE/$SLUG/index.html"
-            fi
           done
-          cp scripts/site/root-index.html "$SITE/index.html"
+          # pages, cards, plant media and the root index from scripts/site/
+          # (renames <slug>/index.html -> app.html, see scripts/build_site.py)
+          python3 scripts/build_site.py --site "$SITE"
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

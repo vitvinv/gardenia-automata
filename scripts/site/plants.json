@@ -1,0 +1,46 @@
+{
+  "ranunculus": {
+    "name": {
+      "en": "Ranunculus",
+      "ru": "Лютик"
+    },
+    "desc": {
+      "en": "Ranunculus is a large genus of about 1750 species of flowering plants in the family Ranunculaceae. Members of the genus are known as buttercups, spearworts and water crowfoots.",
+      "ru": "Лютик (лат. Ranunculus) — род однолетних или многолетних травянистых растений семейства Лютиковые (Ranunculaceae). Водные или наземные травы с едким, а иногда и ядовитым соком."
+    },
+    "wiki": {
+      "en": {
+        "url": "https://en.wikipedia.org/wiki/Ranunculus",
+        "label": "Buttercup — Wikipedia"
+      },
+      "ru": {
+        "url": "https://ru.wikipedia.org/wiki/%D0%9B%D1%8E%D1%82%D0%B8%D0%BA",
+        "label": "Лютик — Википедия"
+      }
+    },
+    "grow": "ranunculus-grow.mp4",
+    "poster": "ranunculus-grow-poster.webp"
+  },
+  "rudbeckia-hirta": {
+    "name": {
+      "en": "Black-eyed Susan",
+      "ru": "Рудбекия волосистая"
+    },
+    "desc": {
+      "en": "Rudbeckia hirta commonly called black-eyed Susan and yellow coneflower, is a North American flowering plant in the family Asteraceae. It grows to 1 metre tall with daisy-like yellow flower heads. There are numerous cultivars. It was used medicinally by Native Americans and is the state flower of Maryland.",
+      "ru": "Рудбекия волосистая (лат. Rudbeckia hirta) — травянистое растение, вид рода Рудбекия семейства Сложноцветные (Compositae). Популярное декоративное растение, покрытое жёстким опушением, с жёлто-коричневыми краевыми ложноязычковыми цветками и фиолетово-коричневыми срединными трубчатыми цветками, расположенными на выпуклом цветоложе."
+    },
+    "wiki": {
+      "en": {
+        "url": "https://en.wikipedia.org/wiki/Rudbeckia_hirta",
+        "label": "Black-eyed Susan — Wikipedia"
+      },
+      "ru": {
+        "url": "https://ru.wikipedia.org/wiki/%D0%A0%D1%83%D0%B4%D0%B1%D0%B5%D0%BA%D0%B8%D1%8F_%D0%B2%D0%BE%D0%BB%D0%BE%D1%81%D0%B8%D1%81%D1%82%D0%B0%D1%8F",
+        "label": "Рудбекия волосистая — Википедия"
+      }
+    },
+    "grow": "rudbeckia-hirta-grow.mp4",
+    "poster": "rudbeckia-hirta-grow-poster.webp"
+  }
+}

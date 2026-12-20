@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print the sticker — {{TITLE}}</title>
+<meta name="description" content="Print the {{TITLE}} sticker of Gardenia Automata at 10 × 10 cm.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/garden.css">
+</head>
+<body>
+
+<header class="site-head">
+  <a class="brand" href="../" aria-label="Gardenia Automata">
+    <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="6.4" rx="2.4" ry="4.4"/><ellipse cx="12" cy="17.6" rx="2.4" ry="4.4"/><ellipse cx="6.4" cy="12" rx="4.4" ry="2.4"/><ellipse cx="17.6" cy="12" rx="4.4" ry="2.4"/></g><circle cx="12" cy="12" r="1.7" fill="#ffffff"/></svg>
+    <span>Gardenia Automata</span>
+  </a>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+  </div>
+</header>
+
+<main class="main">
+  <h1 class="print__title" data-i18n="printTitle">Print the sticker</h1>
+  <p class="print__hint" data-i18n="printHint">Print at 10 &#215; 10 cm on paper or a sticker sheet.</p>
+  <img class="print__art" src="sticker.webp" width="1200" height="1200" alt="{{STICKER_ALT}}" data-i18n-alt="stickerAlt">
+  <p class="print__actions"><button type="button" class="btn" id="print-btn" data-i18n="printBtn">Print</button></p>
+</main>
+
+<footer class="site-foot">
+  <a class="link" href="../" data-i18n="backToPlant">&#8592; Back to the plant</a>
+  <a class="link" href="https://v-e-v.org/" target="_blank" rel="noopener noreferrer">v-e-v.org <span aria-hidden="true">&#8599;</span></a>
+</footer>
+
+<script>
+window.GARDEN_I18N = {
+  en: {
+    printTitle: 'Print the sticker',
+    printHint: 'Print at 10 \u00d7 10 cm on paper or a sticker sheet.',
+    printBtn: 'Print',
+    backToPlant: '\u2190 Back to the plant',
+    stickerAlt: '{{TITLE}} sticker \u2014 Gardenia Automata'
+  },
+  ru: {
+    printTitle: '\u0420\u0430\u0441\u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0441\u0442\u0438\u043a\u0435\u0440',
+    printHint: '\u041f\u0435\u0447\u0430\u0442\u0430\u0439 10 \u00d7 10 \u0441\u043c \u043d\u0430 \u0431\u0443\u043c\u0430\u0433\u0435 \u0438\u043b\u0438 \u0441\u0442\u0438\u043a\u0435\u0440\u043d\u043e\u0439 \u043f\u043b\u0451\u043d\u043a\u0435.',
+    printBtn: '\u041f\u0435\u0447\u0430\u0442\u044c',
+    backToPlant: '\u2190 \u041a \u0440\u0430\u0441\u0442\u0435\u043d\u0438\u044e',
+    stickerAlt: '\u0421\u0442\u0438\u043a\u0435\u0440 {{TITLE}} \u2014 Gardenia Automata'
+  }
+};
+</script>
+<script src="/garden.js" defer></script>
+</body>
+</html>

@@ -11,13 +11,23 @@
       "dir": "gardens/rudbeckia-hirta",
       "slug": "rudbeckia-hirta",
       "title": "Black-Eyed Susan",
-      "welcome": "weekly"
+      "welcome": "weekly",
+      "code": {
+        "salt": "3fe7e79d8675fd39",
+        "hash": "432ae4bed77de344",
+        "iter": 200000
+      }
     },
     {
       "dir": "gardens/ranunculus",
       "slug": "ranunculus",
       "title": "Ranunculus",
-      "welcome": "weekly"
+      "welcome": "weekly",
+      "code": {
+        "salt": "534c8b82ba1f8f03",
+        "hash": "c95f281260eebde7",
+        "iter": 200000
+      }
     }
   ]
 }
