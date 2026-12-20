@@ -46,20 +46,28 @@ Garden (with its `background.glb` + `hider.glb`), `{{SLUG}}` placeholders:
 All three objects have identity transforms (pos 0, scale 1): whatever is
 exported from Blender in the sticker space below lands in place with no tweaks.
 
-Target space = 3:4 box, 1.0 wide x 1.3333 tall, origin at its centre, Y up,
-Z toward the camera. Blender: model against a 1.0 x 1.3333 m plate on XZ at
-the origin, front facing -Y; 1 m = sticker width; export +Y up -> object at
-scale 1, position 0 lands exactly as modelled.
-Helper `core/blender/sticker_plate.py` (Blender Scripting -> Run Script) adds
-that plate AND the sticker art plane, aligned via the target json's crop
-(`GARDEN`/`TARGET` constants at the top) — the tracked area lies exactly under
-the plate; use it to fit the hider to the printed artwork.
+Target space (what 8th Wall Studio shows, not the 3:4 tracking crop): the
+origin is the CENTRE OF THE WHOLE SQUARE STICKER SHEET and the sheet is 1.0
+wide, so 1 unit = the sheet width (1920 px). Y up, Z toward the camera. The
+printed photo panel is therefore ~0.63 wide and sits ~0.153 right of the origin.
 
-Working Blender file: `core/blender/gardenia-automata.blend` (sticker art +
-plate refs, `background`, `hider`, `black-eyed_Susan_4118(.001/.002)`).
-Exports: `background` -> `core/assets/background.glb`, `hider` ->
-`core/assets/hider.glb`, all three Susan objects -> `gardens/rudbeckia-hirta/
-src/assets/plants/rudbeckia-hirta.glb` (Selection only, glTF Binary, +Y up).
+Blender: `core/blender/gardenia-automata.blend` keeps the sticker sheet
+(`STICKER_ART_ref`, centred on the world origin) and everything is modelled
+against it; the `background` box has the outline of the photo panel and the
+`hider` is built around it. Never export by hand: run
+
+    blender.exe -b core/blender/gardenia-automata.blend --python core/blender/export_garden.py
+    ... -- ranunculus            # one job only; `-- --out DIR` writes elsewhere
+
+It multiplies every export by 1 / sheet size (about the origin), exports +Y up
+and makes `background` unlit black (KHR_materials_unlit, no shading). Jobs and
+output paths are listed at the top of the script: `background` -> `core/assets/
+background.glb`, `hider` -> `core/assets/hider.glb`, one plant job per garden ->
+`gardens/<slug>/src/assets/plants/<slug>.glb`. The scene objects all sit at
+position 0 / scale 1 in Studio, so whatever is exported lands where modelled.
+The 3:4 crop in the target json (`add_image_target.py --crop`) only decides what
+is tracked; it does not move the origin. `sticker_plate.py` is the older
+crop-centred helper and does not match this layout.
 
 Per-garden files (never synced — edit in the garden):
 `src/app.js`, `src/growth-config.json`, `src/fx-config.json`, `src/index.html`,
