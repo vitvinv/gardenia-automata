@@ -53,21 +53,33 @@ printed photo panel is therefore ~0.63 wide and sits ~0.153 right of the origin.
 
 Blender: `core/blender/gardenia-automata.blend` keeps the sticker sheet
 (`STICKER_ART_ref`, centred on the world origin) and everything is modelled
-against it; the `background` box has the outline of the photo panel and the
-`hider` is built around it. Never export by hand: run
+against it; the `background` box has the outline of the photo panel. Never
+export by hand: run
 
     blender.exe -b core/blender/gardenia-automata.blend --python core/blender/export_garden.py
     ... -- ranunculus            # one job only; `-- --out DIR` writes elsewhere
 
-It multiplies every export by 1 / sheet size (about the origin), exports +Y up
-and makes `background` unlit black (KHR_materials_unlit, no shading). Jobs and
-output paths are listed at the top of the script: `background` -> `core/assets/
-background.glb`, `hider` -> `core/assets/hider.glb`, one plant job per garden ->
+It multiplies every export by 1 / sheet size (about the origin), exports +Y up,
+applies modifiers (`export_apply`: the `background` Bevel = rounded corners and
+the Smooth-by-Angle shading) and makes `background` unlit black
+(KHR_materials_unlit, no shading). Jobs and output paths are listed at the top
+of the script: `background` -> `core/assets/background.glb`, `hider` ->
+`core/assets/hider.glb`, one plant job per garden ->
 `gardens/<slug>/src/assets/plants/<slug>.glb`. The scene objects all sit at
 position 0 / scale 1 in Studio, so whatever is exported lands where modelled.
 The 3:4 crop in the target json (`add_image_target.py --crop`) only decides what
 is tracked; it does not move the origin. `sticker_plate.py` is the older
 crop-centred helper and does not match this layout.
+
+`hider.glb` is the `.blend` `hider` object exported with its faces RECALCULATED
+OUTWARD (`faces_outward` in the jobs table; only the exported copy is touched).
+The Studio `hider` material is a MeshBasicMaterial with `colorWrite=false` and
+front-side culling, so only front faces write depth and hide what is behind
+them. The shell is modelled with inward normals for Blender (like the board),
+and exported as-is it occludes nothing — the black board's outer walls then show
+from an angle. The object is a shell around the `background` board: a front ring
+whose hole follows the board's mouth outline (rounded corners), side/top/bottom
+walls and a back wall.
 
 Per-garden files (never synced — edit in the garden):
 `src/app.js`, `src/growth-config.json`, `src/fx-config.json`, `src/index.html`,

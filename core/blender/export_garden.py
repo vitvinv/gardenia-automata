@@ -20,11 +20,22 @@ The printed photo panel therefore ends up 0.63 wide, centred 0.153 right of the
 sheet centre, and the `background` box (modelled to the panel's outline) lands
 exactly on the photo.
 
+Modifiers ARE applied on export (`export_apply=True`): the `background` box
+gets its Bevel (rounded corners / rim) and the Smooth-by-Angle shading.
+
 `background` is exported unlit (KHR_materials_unlit, plain black, no shading).
+
+`hider` is exported with its faces RECALCULATED OUTWARD (`faces_outward`): the
+Studio `hider` material is a MeshBasicMaterial with colorWrite=false and the
+default FrontSide culling, so only front faces write depth and hide what is
+behind them. A shell with inward normals (the way it is modelled for Blender)
+occludes nothing - the black board's outer walls then show from an angle. Only
+the exported copy is touched; the .blend mesh keeps its own normals.
 """
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Matrix
 
@@ -33,7 +44,7 @@ ART = "STICKER_ART_ref"      # whole sticker sheet, centred on the origin
 # name -> (repo-relative output, objects, options)
 JOBS = {
     "background": ("core/assets/background.glb", ["background"], {"unlit": True}),
-    "hider": ("core/assets/hider.glb", ["hider"], {}),
+    "hider": ("core/assets/hider.glb", ["hider"], {"faces_outward": True}),
     "ranunculus": ("gardens/ranunculus/src/assets/plants/ranunculus.glb", ["buttercup_5957"], {}),
     "rudbeckia-hirta": (
         "gardens/rudbeckia-hirta/src/assets/plants/rudbeckia-hirta.glb",
@@ -84,6 +95,15 @@ def export_job(name, rel_out, names, opts, scale, out_root):
             for slot in dup.material_slots:
                 if slot.material:
                     slot.material = unlit_black(slot.material)
+        if opts.get("faces_outward") and dup.type == "MESH":
+            # only the exported copy: the hider material culls back faces, so
+            # every face must point away from the shell (see module docstring)
+            bm = bmesh.new()
+            bm.from_mesh(dup.data)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+            bm.to_mesh(dup.data)
+            bm.free()
+            dup.data.update()
         dups.append(dup)
 
     bpy.ops.object.select_all(action="DESELECT")
@@ -93,8 +113,9 @@ def export_job(name, rel_out, names, opts, scale, out_root):
 
     path = out_root / rel_out
     path.parent.mkdir(parents=True, exist_ok=True)
+    # export_apply bakes the modifiers (Bevel on `background`, Smooth by Angle)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB",
-                              use_selection=True, export_yup=True)
+                              use_selection=True, export_yup=True, export_apply=True)
     print(f"EXPORTED {name} -> {path}")
 
     for d in dups:
