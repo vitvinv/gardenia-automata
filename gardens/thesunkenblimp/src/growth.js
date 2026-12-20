@@ -2,17 +2,25 @@
 // Canonical copy lives in core/src/ — edit there and run `python scripts/sync_core.py`.
 //
 // Growth is driven by the garden's growth-config.json:
-//   mode            "stages" (time-based stage swap) or "none"
-//   count           number of stage GLBs
-//   window_minutes  minutes per stage (full bloom after count * window_minutes)
+//   mode            "weekly" (calendar-week cycle), "stages" (legacy: time-based
+//                   stage swap since planting) or "none"
+//   count           number of stage GLBs (weekly: 7 = one per day)
+//   window_minutes  stages mode only: minutes per stage
 //   asset           stage asset template, "{nn}" = zero-padded stage number
 //                   e.g. "assets/gardens/garden_stage_{nn}.glb"
-//   planted_key     localStorage key set by the welcome page
+//   planted_key     stages mode only: localStorage key set by the welcome page
 //                   ("garden_planted_<slug>")
+//
+// Weekly mode: no planting date, same stage for every viewer. Monday = sprout
+// (stage 1) ... Sunday = full bloom (last stage), then Monday starts over (no
+// wilting). Uses the viewer's local day. `?age=N` forces day N of the cycle
+// (0 = Monday sprout ... 6 = Sunday bloom) for filming and testing.
 import growthConfig from './growth-config.json'
 
 const CFG = growthConfig || {}
 const MODE = CFG.mode || 'none'
+const WEEKLY = MODE === 'weekly'
+const DAYS = 7
 const STAGE_COUNT = Number(CFG.count) || 1
 const STAGE_WINDOW_MS = (Number(CFG.window_minutes) || 0) * 60 * 1000
 const PLANTED_KEY = CFG.planted_key || 'garden_planted'
@@ -35,7 +43,19 @@ const readPlanted = () => {
   }
 }
 
+// Day of the cycle, 0 = Monday ... 6 = Sunday. `?age=N` overrides the clock.
+const cycleDay = () => {
+  try {
+    const raw = new URLSearchParams(window.location.search).get('age')
+    if (raw !== null && raw.trim() !== '' && Number.isFinite(Number(raw))) {
+      return Math.min(DAYS - 1, Math.max(0, Math.round(Number(raw))))
+    }
+  } catch (e) { /* no window.location — fall through to the clock */ }
+  return (new Date().getDay() + 6) % 7
+}
+
 const currentStage = () => {
+  if (WEEKLY) return 1 + Math.round(cycleDay() * (STAGE_COUNT - 1) / (DAYS - 1))
   const planted = readPlanted()
   if (!planted || !STAGE_WINDOW_MS) return 1
   return Math.min(STAGE_COUNT, 1 + Math.floor((Date.now() - planted) / STAGE_WINDOW_MS))
@@ -79,6 +99,32 @@ const watchReload = (bootStage) => {
   })
 }
 
+// Weekly mode: "days until bloom: N" pill. Gardens without the legacy pill
+// markup (everything except thesunkenblimp) get one created here.
+const setupWeeklyPill = () => {
+  const mount = () => {
+    let pill = document.getElementById('garden-countdown')
+    if (!pill) {
+      pill = document.createElement('div')
+      pill.id = 'garden-countdown'
+      pill.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;'
+        + 'background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);'
+        + 'color:#111111;border:1px solid rgba(17,17,17,.35);border-radius:999px;padding:7px 14px;'
+        + 'font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.2;white-space:nowrap;'
+      document.body.appendChild(pill)
+    }
+    const update = () => {
+      const left = DAYS - 1 - cycleDay()
+      pill.textContent = left === 0 ? 'in full bloom.' : `days until bloom: ${left}`
+      pill.style.display = 'block'
+    }
+    update()
+    window.setInterval(update, 60 * 1000)
+  }
+  if (document.body) mount()
+  else document.addEventListener('DOMContentLoaded', mount)
+}
+
 // Info pill: countdown to full bloom (same wording/format as the welcome page).
 const setupCountdown = () => {
   const TOTAL_MS = STAGE_WINDOW_MS * STAGE_COUNT
@@ -110,8 +156,9 @@ const setupCountdown = () => {
 }
 
 export const setupGrowth = (scene) => {
-  if (MODE !== 'stages') return
+  if (MODE !== 'stages' && !WEEKLY) return
   const bootStage = applyStage(scene)
   watchReload(bootStage)
-  setupCountdown()
+  if (WEEKLY) setupWeeklyPill()
+  else setupCountdown()
 }
