@@ -17,7 +17,7 @@
 <body class="page--wide">
 
 <header class="site-head">
-  <a class="credit" href="https://v-e-v.org/" target="_blank" rel="noopener noreferrer">Valentin Vitvinskii &#169; 2026</a>
+  <a class="credit" href="https://v-e-v.org/" target="_blank" rel="noopener noreferrer">Valentin Vitvinskii</a>
   <button class="lang-globe" type="button" aria-label="Switch language">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.7" ry="6.2"/><path d="M1.8 8h12.4"/></svg>
   </button>
@@ -31,8 +31,7 @@
       <div class="about__body" data-i18n="aboutBody">
           <p>Gardenia Automata is a small garden that lives on stickers. Each sticker has a picture and a code: point your phone camera at the picture and a flower grows on top of it, right where the sticker is stuck.</p>
           <p>A flower lives for one week. On Monday it comes up as a sprout, by Sunday it is in full bloom, and on the next Monday it starts over from a sprout.</p>
-          <p>Found a sticker? Enter its code above — the card opens, you can see the plant of the day and print the same sticker to keep it or stick it somewhere else.</p>
-          <p>The plants are grown, not modelled: each one is raised from a seed and a set of rules, so no two are quite the same.</p>
+          <p>Found a sticker? Enter its code below — the card opens, you can see the plant of the day and print the same sticker to keep it or stick it somewhere else.</p>
       </div>
     </details>
     <p class="lead" data-i18n="lead">Find a sticker, enter its code — the plant opens here and stays yours.</p>
@@ -53,9 +52,6 @@
   </ul>
 </main>
 
-<footer class="site-foot">
-  <a class="link" href="https://v-e-v.org/" target="_blank" rel="noopener noreferrer">v-e-v.org <span aria-hidden="true">&#8599;</span></a>
-</footer>
 
 <script type="application/json" id="cards-data">{{CARDS_DATA}}</script>
 <script>
@@ -63,7 +59,7 @@ window.GARDEN_I18N = {
   en: {
     langSwitch: 'Switch to Russian',
     about: 'About',
-    aboutBody: '<p>Gardenia Automata is a small garden that lives on stickers. Each sticker has a picture and a code: point your phone camera at the picture and a flower grows on top of it, right where the sticker is stuck.</p><p>A flower lives for one week. On Monday it comes up as a sprout, by Sunday it is in full bloom, and on the next Monday it starts over from a sprout.</p><p>Found a sticker? Enter its code above — the card opens, you can see the plant of the day and print the same sticker to keep it or stick it somewhere else.</p><p>The plants are grown, not modelled: each one is raised from a seed and a set of rules, so no two are quite the same.</p>',
+    aboutBody: '<p>Gardenia Automata is a small garden that lives on stickers. Each sticker has a picture and a code: point your phone camera at the picture and a flower grows on top of it, right where the sticker is stuck.</p><p>A flower lives for one week. On Monday it comes up as a sprout, by Sunday it is in full bloom, and on the next Monday it starts over from a sprout.</p><p>Found a sticker? Enter its code below — the card opens, you can see the plant of the day and print the same sticker to keep it or stick it somewhere else.</p>',
     lead: 'Find a sticker, enter its code — the plant opens here and stays yours.',
     codeLabel: 'Sticker code',
     open: 'Open',
@@ -74,8 +70,8 @@ window.GARDEN_I18N = {
     opened: 'Opened: {name}'
   },
   ru: {
-    about: 'О саде',
-    aboutBody: '<p>Gardenia Automata — маленький сад, который живёт на стикерах. У каждого стикера есть картинка и код: наведи на картинку камеру телефона, и прямо там, где наклеен стикер, вырастет цветок.</p><p>Цветок живёт одну неделю. В понедельник проклёвывается росток, к воскресенью растение в полном цвету, а в следующий понедельник всё начинается с ростка.</p><p>Попался стикер? Введи его код выше — карточка откроется, в ней видно, какое сегодня растение, а сам стикер можно распечатать и наклеить куда угодно.</p><p>Растения здесь не слеплены руками, а выращены: каждое поднимается из зерна по набору правил, поэтому двух одинаковых не бывает.</p>',
+    about: 'О проекте',
+    aboutBody: '<p>Gardenia Automata — маленький сад, который живёт на стикерах. У каждого стикера есть картинка и код: наведи на картинку камеру телефона, и прямо там, где наклеен стикер, вырастет цветок.</p><p>Цветок живёт одну неделю. В понедельник проклёвывается росток, к воскресенью растение в полном цвету, а в следующий понедельник всё начинается с ростка.</p><p>Попался стикер? Введи его код ниже — карточка откроется, в ней видно, какое сегодня растение, а сам стикер можно распечатать и наклеить куда угодно.</p>',
     langSwitch: 'Переключить на английский',
     lead: 'Найди стикер, введи код с него — растение откроется здесь и останется с тобой.',
     codeLabel: 'Код со стикера',
