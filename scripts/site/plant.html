@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{PLANT_NAME_EN}} — Gardenia Automata</title>
+<meta name="description" content="{{PLANT_DESC_EN}}">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/garden.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+</head>
+<body>
+
+<header class="site-head">
+  <a class="brand" href="../" aria-label="Gardenia Automata">
+    <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="6.4" rx="2.4" ry="4.4"/><ellipse cx="12" cy="17.6" rx="2.4" ry="4.4"/><ellipse cx="6.4" cy="12" rx="4.4" ry="2.4"/><ellipse cx="17.6" cy="12" rx="4.4" ry="2.4"/></g><circle cx="12" cy="12" r="1.7" fill="#ffffff"/></svg>
+    <span>Gardenia Automata</span>
+  </a>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="ru" aria-pressed="false">RU</button>
+  </div>
+</header>
+
+<main class="main">
+  <h1 data-plant-name>{{PLANT_NAME_EN}}</h1>
+  <p class="plant__desc" data-plant-desc>{{PLANT_DESC_EN}}</p>
+  <p class="plant__wiki"><a class="link" data-plant-wiki href="{{WIKI_URL_EN}}" target="_blank" rel="noopener noreferrer" hreflang="en" lang="en">{{WIKI_LABEL_EN}} <span aria-hidden="true">&#8599;</span></a></p>
+
+  <figure class="grow3d">
+    <div class="grow3d__stage" data-grow-stage></div>
+    <figcaption class="grow3d__cap">
+      <span class="grow3d__day" data-grow-day></span>
+      <button type="button" class="grow3d__toggle" id="grow-toggle" aria-label="Pause" data-state="playing">
+        <svg class="icon-pause" viewBox="0 0 13 13" aria-hidden="true"><rect x="2" y="1" width="3" height="11"/><rect x="8" y="1" width="3" height="11"/></svg>
+        <svg class="icon-play" viewBox="0 0 13 13" aria-hidden="true"><path d="M3 1l9 5.5-9 5.5z"/></svg>
+      </button>
+    </figcaption>
+  </figure>
+
+  <p class="plant__actions"><a class="btn" href="print.html" data-i18n="printSticker">Print the sticker</a></p>
+</main>
+
+<footer class="site-foot">
+  <a class="link" href="../" data-i18n="allGardens">&#8592; All gardens</a>
+  <a class="link" href="https://v-e-v.org/" target="_blank" rel="noopener noreferrer">v-e-v.org <span aria-hidden="true">&#8599;</span></a>
+</footer>
+
+<script type="application/json" id="plant-data">{{PLANT_DATA}}</script>
+<script>
+window.GARDEN_I18N = {
+  en: {
+    printSticker: 'Print the sticker',
+    allGardens: '\u2190 All gardens',
+    dayOf: 'Day {n} of 7 \u2014 {day}',
+    days: 'Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday',
+    pause: 'Pause',
+    play: 'Play'
+  },
+  ru: {
+    printSticker: '\u0420\u0430\u0441\u043f\u0435\u0447\u0430\u0442\u0430\u0442\u044c \u0441\u0442\u0438\u043a\u0435\u0440',
+    allGardens: '\u2190 \u0412\u0441\u0435 \u0441\u0430\u0434\u044b',
+    dayOf: '\u0414\u0435\u043d\u044c {n} \u0438\u0437 7 \u2014 {day}',
+    days: '\u043f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a|\u0432\u0442\u043e\u0440\u043d\u0438\u043a|\u0441\u0440\u0435\u0434\u0430|\u0447\u0435\u0442\u0432\u0435\u0440\u0433|\u043f\u044f\u0442\u043d\u0438\u0446\u0430|\u0441\u0443\u0431\u0431\u043e\u0442\u0430|\u0432\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435',
+    pause: '\u041f\u0430\u0443\u0437\u0430',
+    play: '\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c'
+  }
+};
+</script>
+<script src="/garden.js" defer></script>
+</body>
+</html>

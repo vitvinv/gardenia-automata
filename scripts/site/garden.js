@@ -1,8 +1,8 @@
 /* Gardenia Automata — shared page script (cards page + plant pages).
    Plain script: reads window.GARDEN_I18N (set by the page template), applies
-   data-i18n / data-i18n-href / data-i18n-aria, unlocks plant cards with the
-   sticker code (PBKDF2, see scripts/site_codes.py) and fills the plant block.
-   No network requests leave the page except the lazy 3D card module. */
+   data-i18n / data-i18n-href / data-i18n-aria / data-i18n-alt, unlocks plant
+   cards with the sticker code (PBKDF2, see scripts/site_codes.py) and drives
+   the plant page (description + 3D growth view). */
 (function () {
   'use strict';
 
@@ -12,6 +12,7 @@
   if (lang !== 'en' && lang !== 'ru') lang = /^ru\b/i.test(navigator.language || '') ? 'ru' : 'en';
 
   var listeners = [];
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function dict(l) { return (window.GARDEN_I18N || {})[l || lang] || {}; }
 
@@ -143,30 +144,26 @@
       }
     }
 
-    function mount3d(card) {
-      if (card.__card3d) return;
-      card.__card3d = true;
-      var view = card.querySelector('[data-card-view]');
-      var slug = card.getAttribute('data-slug');
-      if (!view || !slug) return;
-      import('/plant-card.js')
-        .then(function (mod) { return mod.mount(view, '/' + slug + '/plant.glb'); })
-        .catch(function () { card.classList.add('card--nogl'); });
-    }
-
-    function reveal(card, focus) {
+    function reveal(card, opts) {
       card.classList.add('is-open');
       var a = card.querySelector('.card__link');
-      if (a) a.removeAttribute('inert');
-      mount3d(card);
-      if (focus && a) {
-        setTimeout(function () { try { a.focus(); } catch (e) {} }, 80);
+      if (a) {
+        a.removeAttribute('inert');
+        a.removeAttribute('tabindex');
+        a.removeAttribute('aria-hidden');
+      }
+      if (opts && opts.scroll && card.scrollIntoView) {
+        // the flip happens below the fold on tall screens: bring it into view
+        card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      }
+      if (opts && opts.focus && a) {
+        setTimeout(function () { try { a.focus({ preventScroll: true }); } catch (e) {} }, reduceMotion ? 0 : 420);
       }
     }
 
     for (var s = 0; s < items.length; s++) {
       var c = cardEl(items[s].slug);
-      if (c && opened.indexOf(items[s].slug) !== -1) reveal(c, false);
+      if (c && opened.indexOf(items[s].slug) !== -1) reveal(c, null);
     }
     window.GardenSite.onChange(paintNames);
 
@@ -207,7 +204,7 @@
           try { localStorage.setItem(OPEN_KEY, JSON.stringify(opened)); } catch (e) {}
         }
         var card = cardEl(hit.slug);
-        if (card) reveal(card, true);
+        if (card) reveal(card, { scroll: true, focus: true });
         var nm = (hit.name && (hit.name[lang] || hit.name.en)) || hit.slug;
         note(t('opened', { name: nm }), 'ok');
       }).catch(function () {
@@ -224,22 +221,37 @@
     }
   }
 
-  /* ── plant page: description, growth clip, day of the week ───────────── */
+  /* ── plant page: description + 3D growth view ────────────────────────── */
 
   var plantData = readJson('plant-data');
   if (plantData) initPlant(plantData);
 
   function initPlant(plant) {
-    var video = document.getElementById('grow');
+    var stageHost = document.querySelector('[data-grow-stage]');
     var dayEl = document.querySelector('[data-grow-day]');
     var toggle = document.getElementById('grow-toggle');
+    var viewer = null;
+    var currentDay = 0;
 
-    function cycleDay() {
+    // day of the week, 0 = Monday ... 6 = Sunday. ?age=N overrides the clock.
+    function todayDay() {
       var m = /[?&]age=([^&]*)/.exec(window.location.search);
       if (m && m[1] !== '' && isFinite(Number(m[1]))) {
         return Math.min(6, Math.max(0, Math.round(Number(m[1]))));
       }
       return (new Date().getDay() + 6) % 7;
+    }
+
+    function paintDay() {
+      if (dayEl) {
+        var days = (dict().days || '').split('|');
+        dayEl.textContent = t('dayOf', { n: currentDay + 1, day: days[currentDay] || '' });
+      }
+      if (toggle && viewer) {
+        var playing = viewer.isPlaying();
+        toggle.setAttribute('data-state', playing ? 'playing' : 'paused');
+        toggle.setAttribute('aria-label', playing ? t('pause') : t('play'));
+      }
     }
 
     function paint() {
@@ -255,42 +267,36 @@
         wk.setAttribute('lang', lang);
         wk.innerHTML = w.label + ' <span aria-hidden="true">\u2197</span>';
       }
-      if (dayEl) {
-        var d = cycleDay();
-        var days = (dict().days || '').split('|');
-        dayEl.textContent = t('dayOf', { n: d + 1, day: days[d] || '' });
-      }
+      paintDay();
     }
 
-    if (video) {
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      video.muted = true;
-      if (reduce) {
-        video.removeAttribute('autoplay');
-        try { video.pause(); } catch (e) {}
-      } else {
-        var p = video.play();
-        if (p && p.catch) p.catch(function () {});
-      }
-      if (toggle) {
-        var paintToggle = function () {
-          var paused = video.paused;
-          toggle.setAttribute('data-state', paused ? 'paused' : 'playing');
-          toggle.setAttribute('aria-label', paused ? t('play') : t('pause'));
-        };
-        toggle.addEventListener('click', function () {
-          if (video.paused) {
-            var p2 = video.play();
-            if (p2 && p2.catch) p2.catch(function () {});
-          } else {
-            video.pause();
-          }
-          paintToggle();
+    currentDay = todayDay();
+    paintDay();
+
+    if (stageHost && plant.stages && plant.stages.length) {
+      import('/plant-view.js').then(function (mod) {
+        return mod.mount(stageHost, {
+          stages: plant.stages,
+          instances: plant.instances || null,
+          day: currentDay,
+          autoplay: true,   // growth is the content; only the turntable spin respects reduced motion
+          onChange: function (i) { currentDay = i; paintDay(); }
         });
-        video.addEventListener('play', paintToggle);
-        video.addEventListener('pause', paintToggle);
-        paintToggle();
-      }
+      }).then(function (v) {
+        viewer = v;
+        paintDay();
+        if (toggle) {
+          toggle.addEventListener('click', function () {
+            viewer.setPlaying(!viewer.isPlaying());
+            paintDay();
+          });
+        }
+      }).catch(function () {
+        if (stageHost) stageHost.classList.add('grow3d__stage--failed');
+        if (toggle) toggle.hidden = true;
+      });
+    } else if (toggle) {
+      toggle.hidden = true;
     }
 
     window.GardenSite.onChange(paint);
