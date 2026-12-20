@@ -112,7 +112,7 @@ def card_html(g, plant):
           <img src="/cards/{slug}.webp" width="640" height="960" alt="" loading="lazy" decoding="async">
         </div>
         <a class="card__face card__face--plant card__link" href="/{slug}/plant.html" tabindex="-1" aria-hidden="true" inert>
-          <img class="card__plant" src="/cards/{slug}-plant.webp" width="640" height="896" alt="" loading="lazy" decoding="async">
+          <img class="card__plant" src="/cards/{slug}-plant-7.webp" width="640" height="896" alt="" loading="lazy" decoding="async">
           <span class="card__meta">
             <span class="card__name" data-card-name data-en="{esc(name['en'])}" data-ru="{esc(name['ru'])}">{esc(name['en'])}</span>
             <span class="card__go"><span data-i18n="cardOpen">Open</span> <span class="arrow" aria-hidden="true">&#8594;</span></span>

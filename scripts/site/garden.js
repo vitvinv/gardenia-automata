@@ -50,9 +50,10 @@
       var al = dict()[alts[a].getAttribute('data-i18n-alt')];
       if (al) alts[a].setAttribute('alt', al);
     }
-    var btns = document.querySelectorAll('.lang button[data-lang]');
-    for (var b = 0; b < btns.length; b++) {
-      btns[b].setAttribute('aria-pressed', btns[b].getAttribute('data-lang') === lang ? 'true' : 'false');
+    var globe = document.querySelector('.lang-globe');
+    if (globe) {
+      var gl = t('langSwitch');
+      if (gl) { globe.setAttribute('aria-label', gl); globe.setAttribute('title', gl); }
     }
     for (var l = 0; l < listeners.length; l++) listeners[l](lang);
   }
@@ -64,11 +65,10 @@
     apply();
   }
 
-  var langWrap = document.querySelector('.lang');
-  if (langWrap) {
-    langWrap.addEventListener('click', function (e) {
-      var b = e.target && e.target.closest ? e.target.closest('[data-lang]') : null;
-      if (b) setLang(b.getAttribute('data-lang'));
+  var globeBtn = document.querySelector('.lang-globe');
+  if (globeBtn) {
+    globeBtn.addEventListener('click', function () {
+      setLang(lang === 'en' ? 'ru' : 'en');
     });
   }
 
@@ -80,6 +80,16 @@
   };
 
   /* ── helpers ─────────────────────────────────────────────────────────── */
+
+  // the flower's week: 0 = Monday (sprout) ... 6 = Sunday (full bloom).
+  // ?age=N overrides the clock, for checking any day.
+  function calendarDay() {
+    var m = /[?&]age=([^&]*)/.exec(window.location.search);
+    if (m && m[1] !== '' && isFinite(Number(m[1]))) {
+      return Math.min(6, Math.max(0, Math.round(Number(m[1]))));
+    }
+    return (new Date().getDay() + 6) % 7;
+  }
 
   function readJson(id) {
     var el = document.getElementById(id);
@@ -167,9 +177,37 @@
     }
     window.GardenSite.onChange(paintNames);
 
+    // the opened card shows the plant as it is today (Monday sprout .. Sunday
+    // full bloom), not always the full-bloom picture baked into the markup
+    var todayStage = calendarDay() + 1;
+    var plantImgs = document.querySelectorAll('.card[data-slug] .card__plant');
+    for (var pi = 0; pi < plantImgs.length; pi++) {
+      var cslug = plantImgs[pi].closest('.card').getAttribute('data-slug');
+      plantImgs[pi].src = '/cards/' + cslug + '-plant-' + todayStage + '.webp';
+    }
+
     if (!form || !input) return;
 
+    // the dash is part of the field: "6682" becomes "6682-" by itself and the
+    // caret moves past it, so nobody has to type it
+    var lastLen = 0;
     input.addEventListener('input', function () {
+      var raw = input.value;
+      var pos = typeof input.selectionStart === 'number' ? input.selectionStart : raw.length;
+      var digitsBefore = raw.slice(0, pos).replace(/\D+/g, '').length;
+      var digits = raw.replace(/\D+/g, '').slice(0, 8);
+      var deleting = raw.length < lastLen;
+      var out;
+      if (digits.length > 4) out = digits.slice(0, 4) + '-' + digits.slice(4);
+      else if (digits.length === 4 && !deleting) out = digits + '-';
+      else out = digits;
+      lastLen = out.length;
+      if (out !== raw) {
+        input.value = out;
+        var caret = digitsBefore + (digitsBefore >= 4 && out.length > digitsBefore ? 1 : 0);
+        if (caret > out.length) caret = out.length;
+        try { input.setSelectionRange(caret, caret); } catch (e) {}
+      }
       input.removeAttribute('aria-invalid');
       if (status && status.classList.contains('is-error')) note('');
     });
@@ -231,17 +269,8 @@
     var weekEl = document.querySelector('[data-week]') || document.querySelector('.week');
 
     // the flower's week: Monday = stage 1 (sprout) ... Sunday = stage 7 (full
-    // bloom). The page shows the stage for the day the visitor came; ?age=N
-    // (0..6, 0 = Monday) overrides the clock.
-    function todayDay() {
-      var m = /[?&]age=([^&]*)/.exec(window.location.search);
-      if (m && m[1] !== '' && isFinite(Number(m[1]))) {
-        return Math.min(6, Math.max(0, Math.round(Number(m[1]))));
-      }
-      return (new Date().getDay() + 6) % 7;
-    }
-
-    var currentDay = todayDay();
+    // bloom); the page shows the stage for the day the visitor came
+    var currentDay = calendarDay();
 
     function paintDay() {
       if (!weekEl) return;

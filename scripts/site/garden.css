@@ -1,21 +1,27 @@
 /* Gardenia Automata — shared styles for garden.v-e-v.org
-   Same design system as v-e-v.org: ink #1f1f1f / text #2f2f2f, hairline
-   rgba(33,33,33,.14), controls with 8px radius, 13px Inter labels on #f7f7f7
-   tiles, segmented switches with a grey knob. Light background only. */
+   Same design system as v-e-v.org (styles.css): ink #1f1f1f / text #2f2f2f,
+   hairline rgba(33,33,33,.14), 8px radius, 11px Inter chips
+   (rgba(255,255,255,.5) + 18px blur, hover .85, pressed #c2c2c2·.85), the
+   small caps author name, and a round icon chip for the language switch.
+   Light theme by default; follows prefers-color-scheme: dark. */
 
 :root {
   color-scheme: light dark;
-  --stage-bg: #ffffff;     /* backdrop behind the 3D flower (light page) */
+  --stage-bg: #ffffff;     /* backdrop behind the 3D flower */
   --ink: #1f1f1f;          /* headings, active states (v-e-v.org emphasis) */
-  --text: #2f2f2f;         /* body, buttons */
-  --muted: #4f4f4f;        /* secondary text */
+  --text: #2f2f2f;         /* body, chip labels */
+  --muted: #4f4f4f;        /* secondary text, the author name */
   --meta: #787878;         /* meta, captions */
   --ground: #ffffff;
-  --wash: #f7f7f7;         /* tile / control fill (v-e-v.org --color-bg-tile) */
+  --wash: #f7f7f7;         /* tile fill (v-e-v.org --color-bg-tile) */
   --line: rgba(33, 33, 33, .14);
   --line-strong: rgba(33, 33, 33, .32);
-  --knob: rgba(128, 128, 128, .28);
-  --knob-edge: rgba(128, 128, 128, .18);
+  /* chips — v-e-v.org .tab / .detail-back / .detail-nav-btn */
+  --chip-bg: rgba(255, 255, 255, .5);
+  --chip-bg-hover: rgba(255, 255, 255, .85);
+  --chip-active: rgba(194, 194, 194, .85);
+  --chip-border: rgba(33, 33, 33, .14);
+  --head-bg: rgba(255, 255, 255, .9);
   --font: 'Inter', Arial, Helvetica, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --t-h1: clamp(28px, 3.6vw, 38px);
@@ -24,12 +30,11 @@
   --t-body: 15px;
   --t-small: 13px;
   --t-label: 12px;
-  --t-ctl: 13px;           /* button / control label, like the site's chips */
+  --t-ctl: 11px;           /* chip label, same as the site's buttons */
   --measure: 34rem;
   --wide: 42rem;
   --gut: clamp(18px, 5vw, 28px);
-  --ctl-h: 36px;
-  --gap: clamp(26px, 7vh, 60px);
+  --gap: clamp(22px, 6vh, 52px);
   --r: 8px;
 }
 
@@ -47,8 +52,11 @@
     --wash: #1b1b1b;
     --line: rgba(255, 255, 255, .16);
     --line-strong: rgba(255, 255, 255, .36);
-    --knob: rgba(255, 255, 255, .22);
-    --knob-edge: rgba(255, 255, 255, .2);
+    --chip-bg: rgba(255, 255, 255, .08);
+    --chip-bg-hover: rgba(255, 255, 255, .16);
+    --chip-active: rgba(255, 255, 255, .28);
+    --chip-border: rgba(255, 255, 255, .18);
+    --head-bg: rgba(17, 17, 17, .9);
   }
 }
 
@@ -72,7 +80,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── Header / footer: same column edges as the main column ─────────────── */
+/* ── Sticky top row: the author name (link to v-e-v.org) + globe switch ──
+   No bar, no border: just the two controls floating over the page. The
+   header only carries a soft veil so text scrolling under it stays legible. */
 
 .site-head,
 .site-foot,
@@ -88,65 +98,60 @@ body {
 .page--wide .main { max-width: calc(var(--wide) + 2 * var(--gut)); }
 
 .site-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 60px;
-  border-bottom: 1px solid var(--line);
+  padding-top: 9px;
+  padding-bottom: 9px;
+  background: var(--head-bg);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
-.brand {
+/* author name — v-e-v.org .copyright-link: uppercase, 12.8px/500, muted */
+.credit {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  color: var(--ink);
-  text-decoration: none;
-  font-size: 13px;
+  min-height: 28px;
+  color: var(--muted);
+  font-size: .8rem;
   font-weight: 500;
   letter-spacing: .01em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color .16s ease;
 }
-.brand__mark { width: 18px; height: 18px; flex: none; transition: transform .35s ease; }
-.brand:hover .brand__mark { transform: rotate(90deg); }
-.brand:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 4px; }
+.credit:hover { color: var(--ink); }
+.credit:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 4px; }
 
-/* Segmented switch — the site's slider-toggle recipe (grey knob, 0.45 idle) */
-.lang {
+/* round globe button — language switch (toggles EN <-> RU) */
+.lang-globe {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  background: var(--ground);
-}
-.lang button {
-  height: 28px;
-  min-width: 36px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  cursor: pointer;
-  font-family: var(--font);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: .04em;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex: none;
+  border: 1px solid var(--chip-border);
+  border-radius: 50%;
+  background: var(--chip-bg);
   color: var(--text);
-  opacity: .45;
-  transition: color .2s ease, opacity .2s ease, background .16s ease;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
 }
-.lang button:hover { opacity: .8; }
-.lang button[aria-pressed="true"] {
-  opacity: 1;
-  color: var(--ink);
-  background: var(--knob);
-  box-shadow: 0 0 0 1px var(--knob-edge);
-}
-.lang button:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.lang-globe:hover { background: var(--chip-bg-hover); border-color: var(--line-strong); color: var(--ink); }
+.lang-globe:active { background: var(--chip-active); }
+.lang-globe:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.lang-globe svg { width: 15px; height: 15px; display: block; pointer-events: none; }
 
-.main { flex: 1; padding-top: var(--gap); padding-bottom: 48px; }
+.main { flex: 1; padding-top: var(--gap); padding-bottom: 44px; }
 
 .site-foot {
   display: flex;
@@ -161,7 +166,7 @@ body {
   letter-spacing: .02em;
   color: var(--meta);
 }
-.site-foot a { display: inline-flex; align-items: center; min-height: 44px; }
+.site-foot a { display: inline-flex; align-items: center; min-height: 40px; }
 .site-foot > :only-child { margin-left: auto; }
 .site-foot a [aria-hidden="true"] { margin-left: 3px; }
 
@@ -176,7 +181,13 @@ h1, .h1 {
   letter-spacing: -.02em;
   text-wrap: balance;
 }
-.lead { margin: 0 0 22px; font-size: var(--t-lead); line-height: 1.5; font-weight: 400; }
+/* the sticker mark (⚘, same glyph as the "planting soon" cards) */
+.h1__mark {
+  color: var(--meta);
+  font-weight: 400;
+  margin-right: .3em;
+}
+.lead { margin: 0 0 20px; font-size: var(--t-lead); line-height: 1.5; font-weight: 400; }
 p { margin: 0 0 12px; }
 .note { margin: 0 0 10px; font-size: var(--t-small); line-height: 1.5; color: var(--meta); }
 
@@ -190,9 +201,9 @@ p { margin: 0 0 12px; }
   text-transform: uppercase;
   color: var(--meta);
 }
-.label--section { margin-top: 34px; margin-bottom: 12px; }
+.label--section { margin-top: 30px; margin-bottom: 10px; }
 
-.rule { border: 0; border-top: 1px solid var(--line); margin: 34px 0 26px; }
+.rule { border: 0; border-top: 1px solid var(--line); margin: 30px 0 24px; }
 .measure { max-width: var(--measure); }
 
 .sr-only {
@@ -205,6 +216,33 @@ p { margin: 0 0 12px; }
   white-space: nowrap;
   border: 0;
 }
+
+/* ── About disclosure (right under the title) ──────────────────────────── */
+
+.about { margin: 0 0 18px; }
+.about summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: var(--t-label);
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color .16s ease;
+}
+.about summary::-webkit-details-marker { display: none; }
+.about summary::after { content: '+'; font-weight: 500; }
+.about[open] summary::after { content: '\2212'; }
+.about summary:hover { color: var(--ink); }
+.about summary:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 4px; }
+.about__body { padding-top: 10px; max-width: 32rem; }
+.about__body p { margin: 0 0 12px; font-size: var(--t-body); line-height: 1.6; color: var(--text); }
+.about__body p:last-child { margin-bottom: 0; }
 
 /* ── Links and buttons (v-e-v.org chip recipe) ─────────────────────────── */
 
@@ -223,50 +261,49 @@ a { color: inherit; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: var(--ctl-h);
-  padding: 0 14px;
-  border: 1px solid var(--line);
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid var(--chip-border);
   border-radius: var(--r);
-  background: var(--wash);
+  background: var(--chip-bg);
   color: var(--text);
-  font: 500 var(--t-ctl)/1 var(--font);
+  font: 500 var(--t-ctl)/1.3 var(--font);
   letter-spacing: .02em;
   text-decoration: none;
   cursor: pointer;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   transition: background .16s ease, color .16s ease, border-color .16s ease;
 }
-.btn:hover { background: #ffffff; border-color: var(--line-strong); color: var(--ink); }
-.btn:active { background: rgba(194, 194, 194, .85); }
+.btn:hover { background: var(--chip-bg-hover); border-color: var(--line-strong); color: var(--ink); }
+.btn:active { background: var(--chip-active); }
 .btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .btn[aria-busy="true"] { opacity: .55; pointer-events: none; }
-.btn--lg { height: 42px; padding: 0 18px; font-size: 14px; }
-@media (max-width: 480px) { .btn--lg { width: 100%; } }
+.btn--lg { padding: 8px 14px; font-size: 12px; }
 
 /* ── Code form ─────────────────────────────────────────────────────────── */
 
 .code-form { margin: 0 0 6px; }
-.code-form__row { display: flex; gap: 8px; }
+.code-form__row { display: flex; gap: 6px; }
 .input {
   flex: 1 1 auto;
   min-width: 0;
-  height: var(--ctl-h);
-  padding: 0 12px;
-  border: 1px solid var(--line);
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--chip-border);
   border-radius: var(--r);
   background: var(--ground);
   color: var(--ink);
-  font: 500 15px/1 var(--mono);
+  font: 500 12px/1 var(--mono);
   letter-spacing: .1em;
   transition: border-color .16s ease, box-shadow .16s ease;
 }
-.input::placeholder { color: #9a9a9a; }
+.input::placeholder { color: #9a9a9a; letter-spacing: .1em; }
 .input:hover { border-color: var(--line-strong); }
 .input:focus-visible { outline: none; border-color: var(--text); box-shadow: 0 0 0 2px rgba(47, 47, 47, .18); }
 .input[aria-invalid="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px rgba(31, 31, 31, .14); }
-@media (max-width: 480px) { .code-form__row { flex-wrap: wrap; } .code-form__row .btn { width: 100%; } }
 
-.form-status { margin: 10px 0 0; min-height: 1.4em; font-size: var(--t-small); line-height: 1.4; color: var(--ink); }
+.form-status { margin: 8px 0 0; min-height: 1.4em; font-size: var(--t-small); line-height: 1.4; color: var(--ink); }
 .form-status.is-error { font-weight: 500; }
 .form-status.is-ok { font-weight: 500; }
 
@@ -325,15 +362,16 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 9px 12px 12px;
+  padding: 9px 11px 11px;
 }
-.card__name { font-size: 15px; font-weight: 500; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card__name { font-size: 14px; font-weight: 500; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card__go {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.4;
+  letter-spacing: .02em;
   color: rgba(255, 255, 255, .7);
   transition: color .16s ease;
 }
@@ -363,20 +401,20 @@ a { color: inherit; }
 
 /* ── CTA + loader (QR landing page) ────────────────────────────────────── */
 
-.cta { margin: 24px 0 0; }
-.more { margin: 18px 0 0; font-size: var(--t-small); }
-.loader { margin-top: 20px; max-width: 320px; }
-.loader__bar { height: 4px; border-radius: 999px; overflow: hidden; background: #e7e7e7; margin-bottom: 10px; }
+.cta { margin: 20px 0 0; }
+.more { margin: 16px 0 0; font-size: var(--t-small); }
+.loader { margin-top: 16px; max-width: 320px; }
+.loader__bar { height: 4px; border-radius: 999px; overflow: hidden; background: #e7e7e7; margin-bottom: 8px; }
 .fill { width: 0%; height: 100%; background: var(--ink); border-radius: 999px; transition: width .1s linear; }
 .progress { font-size: var(--t-small); color: var(--meta); }
 
 /* ── Plant page ────────────────────────────────────────────────────────── */
 
 .plant__desc { margin: 0 0 10px; font-size: var(--t-lead); line-height: 1.5; }
-.plant__wiki { margin: 0 0 26px; font-size: var(--t-small); }
+.plant__wiki { margin: 0 0 24px; font-size: var(--t-small); }
 .plant__actions { margin: 0; }
 
-.grow3d { margin: 0 0 24px; max-width: 340px; }
+.grow3d { margin: 0 0 22px; max-width: 340px; }
 .grow3d__stage {
   position: relative;
   aspect-ratio: 4 / 5;
@@ -434,8 +472,6 @@ a { color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
-  .btn:hover, .btn:active { transform: none; }
-  .brand:hover .brand__mark { transform: none; }
   .card.is-open:hover .card__go .arrow { transform: none; }
   /* no 3D flip when motion is reduced — the card switches with a short
      crossfade instead, so opening a card is still clearly visible */

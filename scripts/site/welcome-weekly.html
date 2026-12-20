@@ -16,14 +16,10 @@
 <body>
 
 <header class="site-head">
-  <a class="brand" href="../" aria-label="Gardenia Automata">
-    <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="6.4" rx="2.4" ry="4.4"/><ellipse cx="12" cy="17.6" rx="2.4" ry="4.4"/><ellipse cx="6.4" cy="12" rx="4.4" ry="2.4"/><ellipse cx="17.6" cy="12" rx="4.4" ry="2.4"/></g><circle cx="12" cy="12" r="1.7" fill="#ffffff"/></svg>
-    <span>Gardenia Automata</span>
-  </a>
-  <div class="lang" role="group" aria-label="Language">
-    <button type="button" data-lang="en" aria-pressed="true">EN</button>
-    <button type="button" data-lang="ru" aria-pressed="false">RU</button>
-  </div>
+  <a class="credit" href="https://v-e-v.org/" target="_blank" rel="noopener noreferrer">Valentin Vitvinskii &#169; 2026</a>
+  <button class="lang-globe" type="button" aria-label="Switch language">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.7" ry="6.2"/><path d="M1.8 8h12.4"/></svg>
+  </button>
 </header>
 
 <main class="main">
@@ -51,6 +47,7 @@
 <script>
 window.GARDEN_I18N = {
   en: {
+    langSwitch: 'Switch to Russian',
     title: 'A flower lives on this sticker.',
     point: 'Point your phone camera at the picture on the sticker and the flower will grow on top of it.',
     camera: 'Your browser will ask for camera access. It is only needed to open the sticker. Nothing is recorded or sent anywhere.',
@@ -63,6 +60,7 @@ window.GARDEN_I18N = {
     allGardens: '\u2190 All gardens'
   },
   ru: {
+    langSwitch: 'Переключить на английский',
     title: '\u041d\u0430 \u044d\u0442\u043e\u043c \u0441\u0442\u0438\u043a\u0435\u0440\u0435 \u0436\u0438\u0432\u0451\u0442 \u0446\u0432\u0435\u0442\u043e\u043a.',
     point: '\u041d\u0430\u0432\u0435\u0434\u0438 \u043a\u0430\u043c\u0435\u0440\u0443 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430 \u043d\u0430 \u043a\u0430\u0440\u0442\u0438\u043d\u043a\u0443 \u043d\u0430 \u0441\u0442\u0438\u043a\u0435\u0440\u0435, \u0438 \u043f\u043e\u0432\u0435\u0440\u0445 \u043d\u0435\u0451 \u0432\u044b\u0440\u0430\u0441\u0442\u0435\u0442 \u0446\u0432\u0435\u0442\u043e\u043a.',
     camera: '\u0411\u0440\u0430\u0443\u0437\u0435\u0440 \u0441\u043f\u0440\u043e\u0441\u0438\u0442 \u0434\u043e\u0441\u0442\u0443\u043f \u043a \u043a\u0430\u043c\u0435\u0440\u0435. \u041e\u043d\u0430 \u043d\u0443\u0436\u043d\u0430 \u0442\u043e\u043b\u044c\u043a\u043e \u0447\u0442\u043e\u0431\u044b \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0441\u0442\u0438\u043a\u0435\u0440. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0437\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u0438 \u043d\u0438\u043a\u0443\u0434\u0430 \u043d\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u0442\u0441\u044f.',

@@ -17,19 +17,24 @@
 <body class="page--wide">
 
 <header class="site-head">
-  <a class="brand" href="/" aria-label="Gardenia Automata">
-    <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="6.4" rx="2.4" ry="4.4"/><ellipse cx="12" cy="17.6" rx="2.4" ry="4.4"/><ellipse cx="6.4" cy="12" rx="4.4" ry="2.4"/><ellipse cx="17.6" cy="12" rx="4.4" ry="2.4"/></g><circle cx="12" cy="12" r="1.7" fill="#ffffff"/></svg>
-    <span>Gardenia Automata</span>
-  </a>
-  <div class="lang" role="group" aria-label="Language">
-    <button type="button" data-lang="en" aria-pressed="true">EN</button>
-    <button type="button" data-lang="ru" aria-pressed="false">RU</button>
-  </div>
+  <a class="credit" href="https://v-e-v.org/" target="_blank" rel="noopener noreferrer">Valentin Vitvinskii &#169; 2026</a>
+  <button class="lang-globe" type="button" aria-label="Switch language">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.7" ry="6.2"/><path d="M1.8 8h12.4"/></svg>
+  </button>
 </header>
 
 <main class="main">
   <div class="measure">
-    <h1>Gardenia Automata</h1>
+    <h1><span class="h1__mark" aria-hidden="true">&#x2698;&#xFE0E;</span>Gardenia Automata</h1>
+    <details class="about">
+      <summary data-i18n="about">About</summary>
+      <div class="about__body" data-i18n="aboutBody">
+          <p>Gardenia Automata is a small garden that lives on stickers. Each sticker has a picture and a code: point your phone camera at the picture and a flower grows on top of it, right where the sticker is stuck.</p>
+          <p>A flower lives for one week. On Monday it comes up as a sprout, by Sunday it is in full bloom, and on the next Monday it starts over from a sprout.</p>
+          <p>Found a sticker? Enter its code above — the card opens, you can see the plant of the day and print the same sticker to keep it or stick it somewhere else.</p>
+          <p>The plants are grown, not modelled: each one is raised from a seed and a set of rules, so no two are quite the same.</p>
+      </div>
+    </details>
     <p class="lead" data-i18n="lead">Find a sticker, enter its code — the plant opens here and stays yours.</p>
 
     <form class="code-form" id="code-form" novalidate>
@@ -49,7 +54,6 @@
 </main>
 
 <footer class="site-foot">
-  <span>Valentin Vitvinskii</span>
   <a class="link" href="https://v-e-v.org/" target="_blank" rel="noopener noreferrer">v-e-v.org <span aria-hidden="true">&#8599;</span></a>
 </footer>
 
@@ -57,6 +61,9 @@
 <script>
 window.GARDEN_I18N = {
   en: {
+    langSwitch: 'Switch to Russian',
+    about: 'About',
+    aboutBody: '<p>Gardenia Automata is a small garden that lives on stickers. Each sticker has a picture and a code: point your phone camera at the picture and a flower grows on top of it, right where the sticker is stuck.</p><p>A flower lives for one week. On Monday it comes up as a sprout, by Sunday it is in full bloom, and on the next Monday it starts over from a sprout.</p><p>Found a sticker? Enter its code above — the card opens, you can see the plant of the day and print the same sticker to keep it or stick it somewhere else.</p><p>The plants are grown, not modelled: each one is raised from a seed and a set of rules, so no two are quite the same.</p>',
     lead: 'Find a sticker, enter its code — the plant opens here and stays yours.',
     codeLabel: 'Sticker code',
     open: 'Open',
@@ -67,6 +74,9 @@ window.GARDEN_I18N = {
     opened: 'Opened: {name}'
   },
   ru: {
+    about: 'О саде',
+    aboutBody: '<p>Gardenia Automata — маленький сад, который живёт на стикерах. У каждого стикера есть картинка и код: наведи на картинку камеру телефона, и прямо там, где наклеен стикер, вырастет цветок.</p><p>Цветок живёт одну неделю. В понедельник проклёвывается росток, к воскресенью растение в полном цвету, а в следующий понедельник всё начинается с ростка.</p><p>Попался стикер? Введи его код выше — карточка откроется, в ней видно, какое сегодня растение, а сам стикер можно распечатать и наклеить куда угодно.</p><p>Растения здесь не слеплены руками, а выращены: каждое поднимается из зерна по набору правил, поэтому двух одинаковых не бывает.</p>',
+    langSwitch: 'Переключить на английский',
     lead: 'Найди стикер, введи код с него — растение откроется здесь и останется с тобой.',
     codeLabel: 'Код со стикера',
     open: 'Открыть',
