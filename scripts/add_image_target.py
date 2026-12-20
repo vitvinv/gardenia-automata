@@ -101,6 +101,11 @@ def generate_target(slug: str, image, crop=None, name=None, force=False):
     if not shutil.which("npx"):
         raise SystemExit("ERROR: npx not found on PATH (Node.js is required for the 8th Wall target CLI)")
 
+    # The CLI refuses to overwrite its own output, so --force clears the old files first
+    # (they are tracked in git, so the previous version stays recoverable).
+    for old in sorted(targets_dir.glob(f"{name}.*")) + sorted(targets_dir.glob(f"{name}_*")):
+        old.unlink()
+
     answers = [str(img), "1"]
     if crop:
         left, top, width, height, orientation = parse_crop(crop)
