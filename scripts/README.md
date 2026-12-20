@@ -66,8 +66,8 @@ the segmented EN/RU switch with a grey knob. Column: `--measure: 34rem`
   `localStorage.gardenia_opened`. Accepting a code scrolls the card into view,
   flips it (crossfade when `prefers-reduced-motion` is set) and focuses the
   link; the page remembers the result per browser.
-- A plant page accepts `?age=0..6` (0 = Monday) to pick the starting day of the
-  growth view and the caption.
+- The growth view always starts at stage 1 (the sprout) and loops; `?age=0..6`
+  (0 = Monday) picks another starting stage.
 
 ## Gardens tooling
 

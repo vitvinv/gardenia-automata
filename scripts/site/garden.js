@@ -233,13 +233,15 @@
     var viewer = null;
     var currentDay = 0;
 
-    // day of the week, 0 = Monday ... 6 = Sunday. ?age=N overrides the clock.
-    function todayDay() {
+    // growth stages are Monday..Sunday (0..6). The loop always starts at the
+    // sprout so "watch it grow" reads from the beginning; ?age=N picks another
+    // starting stage.
+    function startDay() {
       var m = /[?&]age=([^&]*)/.exec(window.location.search);
       if (m && m[1] !== '' && isFinite(Number(m[1]))) {
         return Math.min(6, Math.max(0, Math.round(Number(m[1]))));
       }
-      return (new Date().getDay() + 6) % 7;
+      return 0;
     }
 
     function paintDay() {
@@ -270,7 +272,7 @@
       paintDay();
     }
 
-    currentDay = todayDay();
+    currentDay = startDay();
     paintDay();
 
     if (stageHost && plant.stages && plant.stages.length) {
