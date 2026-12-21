@@ -388,6 +388,21 @@ a { color: inherit; }
 .card--nogl .card__plant { display: none; }
 .card--nogl .card__face--plant { justify-content: flex-end; }
 
+/* opening animation: the card lifts off the grid in its cover (the sticker
+   photo), turns over to the full-bloom plant, then settles back into the
+   grid where today's growth stage takes over — garden.js runs the sequence */
+.card[data-slug] {
+  border-radius: var(--r);
+  transition: transform .42s cubic-bezier(.2, .7, .2, 1), box-shadow .42s ease;
+}
+/* lifted to the centre of the screen: --lift-x/--lift-y/--lift-s are set by
+   garden.js from the card's rect, so it always lands dead centre */
+.card[data-slug].is-lifting {
+  z-index: 6;
+  transform: translate(var(--lift-x, 0px), var(--lift-y, 0px)) scale(var(--lift-s, 1.34));
+  box-shadow: 0 28px 52px rgba(0, 0, 0, .26), 0 4px 12px rgba(0, 0, 0, .16);
+}
+
 .card--soon {
   display: flex;
   flex-direction: column;
@@ -405,12 +420,75 @@ a { color: inherit; }
 
 /* ── CTA + loader (QR landing page) ────────────────────────────────────── */
 
-.cta { margin: 20px 0 0; }
+.cta { margin: 0 0 0; }
+.notes { margin-top: 22px; max-width: var(--measure); }
 .more { margin: 16px 0 0; font-size: var(--t-small); }
-.loader { margin-top: 16px; max-width: 320px; }
+.loader { margin-top: 14px; max-width: 320px; }
 .loader__bar { height: 4px; border-radius: 999px; overflow: hidden; background: #e7e7e7; margin-bottom: 8px; }
 .fill { width: 0%; height: 100%; background: var(--ink); border-radius: 999px; transition: width .1s linear; }
 .progress { font-size: var(--t-small); color: var(--meta); }
+
+/* ── Instruction page (sticker intro): a poster, not a document ─────────
+   Type scale on this page is deliberately short: display (poster__title),
+   lead (poster__sub), body (about text, note), label (fine print, summary,
+   loader), chip (top chips, the button). */
+
+.main--instr { padding-top: 6px; }
+.poster {
+  min-height: min(72svh, 620px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+}
+.poster__mark { font-size: clamp(46px, 13vw, 68px); line-height: 1; color: var(--ink); }
+.poster__title {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font-size: clamp(30px, 7.6vw, 44px);
+  line-height: 1.08;
+  font-weight: 500;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.poster__sub { margin: 2px 0 14px; font-size: var(--t-lead); line-height: 1.45; color: var(--muted); max-width: var(--measure); }
+.poster__cta { width: 100%; }
+
+/* the button is the same chip as the ones in the top row — just taller */
+.btn-hero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--chip-border);
+  border-radius: var(--r);
+  background: var(--chip-bg);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--t-ctl);
+  font-weight: 500;
+  letter-spacing: .02em;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.btn-hero:hover { background: var(--chip-bg-hover); border-color: var(--line-strong); color: var(--ink); }
+.btn-hero:active { background: var(--chip-active); }
+.btn-hero:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.btn-hero[aria-busy="true"] { opacity: .55; pointer-events: none; }
+.btn-hero svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
+@media (max-width: 480px) { .btn-hero { width: 100%; height: 48px; } }
+
+.fineprint { margin: 10px 0 0; font-size: var(--t-label); line-height: 1.5; color: var(--meta); max-width: var(--measure); }
+.quiet { margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--line); max-width: var(--measure); }
+.quiet .about { margin: 0 0 14px; }
+.quiet .note { font-size: var(--t-body); color: var(--muted); }
+.main--instr .progress { font-size: var(--t-label); }
 
 /* ── Plant page ────────────────────────────────────────────────────────── */
 
@@ -477,14 +555,9 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .card.is-open:hover .card__go .arrow { transform: none; }
-  /* no 3D flip when motion is reduced — the card switches with a short
-     crossfade instead, so opening a card is still clearly visible */
-  .card__inner { transition: none !important; transform-style: flat; }
-  .card.is-open .card__inner,
-  .card.is-open:hover .card__inner { transform: none; }
-  .card__face { transform: none; backface-visibility: visible; -webkit-backface-visibility: visible; transition: opacity .18s ease !important; }
-  .card__face--photo { opacity: 1; }
-  .card.is-open .card__face--photo { opacity: 0; visibility: hidden; }
-  .card__face--plant { opacity: 0; visibility: hidden; }
-  .card.is-open .card__face--plant { opacity: 1; visibility: visible; }
+  /* the card-open reveal still plays (lift → flip → settle): v-e-v.org's
+     detailReveal is not gated on this media query either, so the site behaves
+     the same for everyone */
+  .card[data-slug] { transition: transform .42s cubic-bezier(.2, .7, .2, 1), box-shadow .42s ease !important; }
+  .card__inner { transition: transform .6s cubic-bezier(.2, .7, .2, 1) !important; }
 }

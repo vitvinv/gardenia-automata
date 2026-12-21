@@ -136,6 +136,19 @@
     try { opened = JSON.parse(localStorage.getItem(OPEN_KEY) || '[]') || []; } catch (e) { opened = []; }
     if (!Array.isArray(opened)) opened = [];
 
+    // ?reset=1 — testing helper: forget the opened cards (and drop the param
+    // from the address bar) so the opening animation can be played again
+    if (/[?&]reset(=1)?(&|$)/.test(window.location.search)) {
+      opened = [];
+      try { localStorage.removeItem(OPEN_KEY); } catch (e) {}
+      if (window.history && window.history.replaceState) {
+        try {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search
+            .replace(/^\?reset(=1)?&?/, '?').replace(/&reset(=1)?/, '').replace(/\?$/, ''));
+        } catch (e) {}
+      }
+    }
+
     var busy = false;
 
     function cardEl(slug) { return document.querySelector('.card[data-slug="' + slug + '"]'); }
@@ -155,20 +168,55 @@
     }
 
     function reveal(card, opts) {
-      card.classList.add('is-open');
       var a = card.querySelector('.card__link');
       if (a) {
         a.removeAttribute('inert');
         a.removeAttribute('tabindex');
         a.removeAttribute('aria-hidden');
       }
+      var animate = !!(opts && opts.animate);
       if (opts && opts.scroll && card.scrollIntoView) {
-        // the flip happens below the fold on tall screens: bring it into view
-        card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        // the card flies to the middle of the screen: jump there at once (a
+        // smooth scroll would still be moving while we measure its rect)
+        card.scrollIntoView({ behavior: (animate || reduceMotion) ? 'auto' : 'smooth', block: 'center' });
       }
-      if (opts && opts.focus && a) {
-        setTimeout(function () { try { a.focus({ preventScroll: true }); } catch (e) {} }, reduceMotion ? 0 : 420);
+      if (!animate) {
+        card.classList.add('is-open');
+        if (opts && opts.focus && a) {
+          setTimeout(function () { try { a.focus({ preventScroll: true }); } catch (e) {} }, reduceMotion ? 0 : 420);
+        }
+        return;
       }
+      // the same idea as v-e-v.org's card reveal: pick the card up → turn it
+      // over → let it lie back. It lifts to the centre of the screen in its
+      // cover (the sticker photo), turns over to the plant in full bloom
+      // (plant-7), stays there long enough to look at it, then lands back in
+      // the grid where today's growth stage takes over.
+      var slug = card.getAttribute('data-slug');
+      var img = card.querySelector('.card__plant');
+      if (img) img.src = '/cards/' + slug + '-plant-7.webp';
+      setTimeout(function () {
+        var r = card.getBoundingClientRect();
+        var vw = window.innerWidth, vh = window.innerHeight;
+        var s = Math.min(vw * 0.86 / r.width, vh * 0.64 / r.height, 2.4);
+        card.style.setProperty('--lift-x', Math.round(vw / 2 - (r.left + r.width / 2)) + 'px');
+        card.style.setProperty('--lift-y', Math.round(vh / 2 - (r.top + r.height / 2)) + 'px');
+        card.style.setProperty('--lift-s', s.toFixed(3));
+        card.classList.add('is-lifting');
+        setTimeout(function () {
+          card.classList.add('is-open');
+          setTimeout(function () {
+            if (img) img.src = '/cards/' + slug + '-plant-' + todayStage + '.webp';
+            card.classList.remove('is-lifting');
+            setTimeout(function () {
+              card.style.removeProperty('--lift-x');
+              card.style.removeProperty('--lift-y');
+              card.style.removeProperty('--lift-s');
+            }, 480);
+            if (opts && opts.focus && a) { try { a.focus({ preventScroll: true }); } catch (e) {} }
+          }, 600 + 1900);
+        }, 420 + 300);
+      }, 60);
     }
 
     for (var s = 0; s < items.length; s++) {
@@ -242,7 +290,7 @@
           try { localStorage.setItem(OPEN_KEY, JSON.stringify(opened)); } catch (e) {}
         }
         var card = cardEl(hit.slug);
-        if (card) reveal(card, { scroll: true, focus: true });
+        if (card) reveal(card, { scroll: true, focus: true, animate: !card.classList.contains('is-open') });
         var nm = (hit.name && (hit.name[lang] || hit.name.en)) || hit.slug;
         note(t('opened', { name: nm }), 'ok');
       }).catch(function () {

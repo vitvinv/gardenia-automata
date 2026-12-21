@@ -11,69 +11,67 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/garden.css">
+<link rel="stylesheet" href="/garden.css?v={{V}}">
 </head>
 <body>
 
 <header class="site-head">
-  <a class="credit" href="https://v-e-v.org/" target="_blank" rel="noopener noreferrer">Valentin Vitvinskii</a>
+  <a class="credit" href="/">Gardenia Automata</a>
   <button class="lang-globe" type="button" aria-label="Switch language">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><ellipse cx="8" cy="8" rx="2.7" ry="6.2"/><path d="M1.8 8h12.4"/></svg>
   </button>
 </header>
 
-<main class="main">
-  <h1 data-i18n="title">A flower lives on this sticker.</h1>
-  <p class="lead" data-i18n="point">Point your phone camera at the picture on the sticker and the flower will grow on top of it.</p>
-  <p class="note" data-i18n="camera">Your browser will ask for camera access. It is only needed to open the sticker. Nothing is recorded or sent anywhere.</p>
-  <p class="note" id="cycle" data-i18n="cycle" hidden>The flower lives for a week. On Monday it is a sprout, on Sunday it is in full bloom, then it starts over.</p>
-  <p class="note" data-i18n="home">Want to take it home? Enter the code from the sticker at <a class="link" href="/">garden.v-e-v.org</a>.</p>
-  <p class="note"><a class="link" href="plant.html" data-i18n="aboutPlant">About this plant</a></p>
+<main class="main main--instr">
+  <section class="poster">
+    <span class="poster__mark" aria-hidden="true">&#x2698;&#xFE0E;</span>
+    <h1 class="poster__title" data-i18n="title">Point the camera at the picture to see the plant inside</h1>
+    <p class="poster__sub" data-i18n="blooms">It blooms on Sunday and starts growing again on Monday</p>
 
-  <div class="cta">
-    <button id="ok" class="btn btn--lg" type="button" data-i18n="open">Open the camera</button>
-  </div>
-  <div id="loader" class="loader" hidden>
-    <div class="loader__bar" aria-hidden="true"><div class="fill" id="fill"></div></div>
-    <div class="progress" id="pct" role="status" aria-live="polite"></div>
+    <div class="poster__cta">
+      <button id="ok" class="btn-hero" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.001 21C3.326 21 2.001 19.675 2.001 18V9C2.001 7.325 3.326 6 5.001 6H7.301L8.376 3H15.626L16.701 6H19.001C20.676 6 22.001 7.325 22.001 9V18C22.001 19.675 20.676 21 19.001 21H5.001ZM19.001 19.2C19.626 19.2 20.151 18.65 20.151 18V9C20.151 8.325 19.651 7.8 19.001 7.8H15.451L14.376 4.8H9.626L8.551 7.8H5.001C4.376 7.8 3.851 8.35 3.851 9V18C3.851 18.65 4.376 19.2 5.001 19.2H19.001ZM12.001 16.725C9.901 16.725 8.251 15.075 8.251 13C8.251 10.925 9.901 9.275 12.001 9.275C14.101 9.275 15.751 10.925 15.751 13C15.751 15.075 14.101 16.725 12.001 16.725ZM12.001 14.925C13.076 14.925 13.926 14.075 13.926 13C13.926 11.925 13.076 11.075 12.001 11.075C10.926 11.075 10.076 11.925 10.076 13C10.076 14.075 10.926 14.925 12.001 14.925Z"/></svg><span data-i18n="open">Open the camera</span></button>
+    </div>
+    <div id="loader" class="loader" hidden>
+      <div class="loader__bar" aria-hidden="true"><div class="fill" id="fill"></div></div>
+      <div class="progress" id="pct" role="status" aria-live="polite"></div>
+    </div>
+    <p class="fineprint" data-i18n="camera">The browser will ask for camera access. It only needs it to find the sticker. Nothing is recorded or sent anywhere.</p>
+  </section>
+
+  <div class="quiet">
+    {{PLANT_DETAILS}}
+    <p class="note" data-i18n="home">The same flower lives at <a class="link" href="/">garden.v-e-v.org</a>: enter the code from the sticker there and it's yours.</p>
   </div>
 </main>
-
-<footer class="site-foot">
-  <a class="link" href="../" data-i18n="allGardens">&#8592; All gardens</a>
-</footer>
+{{PLANT_DATA_TAG}}
 
 <script>
 window.GARDEN_I18N = {
   en: {
     langSwitch: 'Switch to Russian',
-    title: 'A flower lives on this sticker.',
-    point: 'Point your phone camera at the picture on the sticker and the flower will grow on top of it.',
-    camera: 'Your browser will ask for camera access. It is only needed to open the sticker. Nothing is recorded or sent anywhere.',
-    cycle: 'The flower lives for a week. On Monday it is a sprout, on Sunday it is in full bloom, then it starts over.',
-    home: 'Want to take it home? Enter the code from the sticker at <a class="link" href="/">garden.v-e-v.org</a>.',
-    aboutPlant: 'About this plant \u2192',
+    title: 'Point the camera at the picture to see the plant inside',
+    blooms: 'It blooms on Sunday and starts growing again on Monday',
     open: 'Open the camera',
+    camera: 'The browser will ask for camera access. It only needs it to find the sticker. Nothing is recorded or sent anywhere.',
+    aboutPlant: 'About this plant',
+    home: "The same flower lives at <a class=\"link\" href=\"/\">garden.v-e-v.org</a>: enter the code from the sticker there and it's yours.",
     planting: 'Planting seeds\u2026 ',
-    planted: 'Planting seeds\u2026 done',
-    allGardens: '\u2190 All gardens'
+    planted: 'Planting seeds\u2026 done'
   },
   ru: {
-    langSwitch: 'Переключить на английский',
-    title: '\u041d\u0430 \u044d\u0442\u043e\u043c \u0441\u0442\u0438\u043a\u0435\u0440\u0435 \u0436\u0438\u0432\u0451\u0442 \u0446\u0432\u0435\u0442\u043e\u043a.',
-    point: '\u041d\u0430\u0432\u0435\u0434\u0438 \u043a\u0430\u043c\u0435\u0440\u0443 \u0442\u0435\u043b\u0435\u0444\u043e\u043d\u0430 \u043d\u0430 \u043a\u0430\u0440\u0442\u0438\u043d\u043a\u0443 \u043d\u0430 \u0441\u0442\u0438\u043a\u0435\u0440\u0435, \u0438 \u043f\u043e\u0432\u0435\u0440\u0445 \u043d\u0435\u0451 \u0432\u044b\u0440\u0430\u0441\u0442\u0435\u0442 \u0446\u0432\u0435\u0442\u043e\u043a.',
-    camera: '\u0411\u0440\u0430\u0443\u0437\u0435\u0440 \u0441\u043f\u0440\u043e\u0441\u0438\u0442 \u0434\u043e\u0441\u0442\u0443\u043f \u043a \u043a\u0430\u043c\u0435\u0440\u0435. \u041e\u043d\u0430 \u043d\u0443\u0436\u043d\u0430 \u0442\u043e\u043b\u044c\u043a\u043e \u0447\u0442\u043e\u0431\u044b \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0441\u0442\u0438\u043a\u0435\u0440. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0437\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u0438 \u043d\u0438\u043a\u0443\u0434\u0430 \u043d\u0435 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u0442\u0441\u044f.',
-    cycle: '\u0426\u0432\u0435\u0442\u043e\u043a \u0436\u0438\u0432\u0435\u0442 \u043d\u0435\u0434\u0435\u043b\u044e. \u0412 \u043f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a \u044d\u0442\u043e \u0440\u043e\u0441\u0442\u043e\u043a, \u0432 \u0432\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435 \u043e\u043d \u0432 \u043f\u043e\u043b\u043d\u043e\u043c \u0446\u0432\u0435\u0442\u0443, \u043f\u043e\u0442\u043e\u043c \u0432\u0441\u0451 \u043d\u0430\u0447\u0438\u043d\u0430\u0435\u0442\u0441\u044f \u0437\u0430\u043d\u043e\u0432\u043e.',
-    home: '\u0425\u043e\u0447\u0435\u0448\u044c \u0437\u0430\u0431\u0440\u0430\u0442\u044c \u0434\u043e\u043c\u043e\u0439? \u0412\u0432\u0435\u0434\u0438 \u043a\u043e\u0434 \u0441\u043e \u0441\u0442\u0438\u043a\u0435\u0440\u0430 \u043d\u0430 <a class="link" href="/">garden.v-e-v.org</a>.',
-    aboutPlant: '\u041e\u0431 \u044d\u0442\u043e\u043c \u0440\u0430\u0441\u0442\u0435\u043d\u0438\u0438 \u2192',
+    langSwitch: '\u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043d\u0430 \u0430\u043d\u0433\u043b\u0438\u0439\u0441\u043a\u0438\u0439',
+    title: '\u041d\u0430\u0432\u0435\u0434\u0438 \u043a\u0430\u043c\u0435\u0440\u0443 \u043d\u0430 \u043a\u0430\u0440\u0442\u0438\u043d\u043a\u0443, \u0447\u0442\u043e\u0431\u044b \u0443\u0432\u0438\u0434\u0435\u0442\u044c \u0440\u0430\u0441\u0442\u0435\u043d\u0438\u0435 \u0432\u043d\u0443\u0442\u0440\u0438',
+    blooms: '\u041e\u043d\u043e \u0440\u0430\u0441\u0446\u0432\u0435\u0442\u0430\u0435\u0442 \u0432 \u0432\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435 \u0438 \u043d\u0430\u0447\u0438\u043d\u0430\u0435\u0442 \u0440\u0430\u0441\u0442\u0438 \u0437\u0430\u043d\u043e\u0432\u043e \u0432 \u043f\u043e\u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0438\u043a',
     open: '\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u043a\u0430\u043c\u0435\u0440\u0443',
+    camera: '\u0411\u0440\u0430\u0443\u0437\u0435\u0440 \u0441\u043f\u0440\u043e\u0441\u0438\u0442 \u0434\u043e\u0441\u0442\u0443\u043f \u043a \u043a\u0430\u043c\u0435\u0440\u0435. \u041e\u043d \u043d\u0443\u0436\u0435\u043d \u0442\u043e\u043b\u044c\u043a\u043e \u0447\u0442\u043e\u0431\u044b \u043d\u0430\u0439\u0442\u0438 \u0441\u0442\u0438\u043a\u0435\u0440. \u041d\u0438\u0447\u0435\u0433\u043e \u043d\u0435 \u0437\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0435\u0442\u0441\u044f \u0438 \u043d\u0438\u043a\u0443\u0434\u0430 \u043d\u0435 \u0443\u0445\u043e\u0434\u0438\u0442.',
+    aboutPlant: '\u041e\u0431 \u044d\u0442\u043e\u043c \u0440\u0430\u0441\u0442\u0435\u043d\u0438\u0438',
+    home: '\u042d\u0442\u043e\u0442 \u0436\u0435 \u0446\u0432\u0435\u0442\u043e\u043a \u0436\u0438\u0432\u0451\u0442 \u043d\u0430 <a class=\"link\" href=\"/\">garden.v-e-v.org</a>: \u0432\u0432\u0435\u0434\u0438 \u0442\u0430\u043c \u043a\u043e\u0434 \u0441\u043e \u0441\u0442\u0438\u043a\u0435\u0440\u0430, \u0438 \u043e\u043d \u0442\u0432\u043e\u0439.',
     planting: '\u0421\u0430\u0436\u0430\u0435\u043c \u0441\u0435\u043c\u0435\u043d\u0430\u2026 ',
-    planted: '\u0421\u0430\u0436\u0430\u0435\u043c \u0441\u0435\u043c\u0435\u043d\u0430\u2026 \u0433\u043e\u0442\u043e\u0432\u043e',
-    allGardens: '\u2190 \u0412\u0441\u0435 \u0441\u0430\u0434\u044b'
+    planted: '\u0421\u0430\u0436\u0430\u0435\u043c \u0441\u0435\u043c\u0435\u043d\u0430\u2026 \u0433\u043e\u0442\u043e\u0432\u043e'
   }
 };
 </script>
-<script src="/garden.js" defer></script>
+<script src="/garden.js?v={{V}}" defer></script>
 <script>
   (function () {
     // Sticker loader: warm the browser cache with the heavy files the AR page
@@ -87,7 +85,6 @@ window.GARDEN_I18N = {
     var loader = document.getElementById('loader');
     var fill = document.getElementById('fill');
     var pct = document.getElementById('pct');
-    var cycleEl = document.getElementById('cycle');
     var lastPct = -1;
     var planted = false;
 
@@ -111,8 +108,6 @@ window.GARDEN_I18N = {
     function renderPct() {
       pct.textContent = planted ? T('planted') : T('planting') + Math.max(0, lastPct) + '%';
     }
-
-    if (WEEKLY) cycleEl.hidden = false;
 
     var received = 0, total = 0;
     function fetchOne(url, weight) {

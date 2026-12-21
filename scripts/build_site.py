@@ -29,6 +29,7 @@ What it does (this replaces the sed templating that used to live in deploy.yml):
     cards/*.webp, vendor/three/**
 """
 import argparse
+import hashlib
 import html
 import json
 import shutil
@@ -123,6 +124,26 @@ def card_html(g, plant):
     </li>"""
 
 
+def plant_details_html(plant):
+    """Collapsed <details> with the plant's Wikipedia blurb (filled by garden.js)."""
+    w = plant["wiki"]["en"]
+    return (
+        '    <details class="about">\n'
+        '      <summary data-i18n="aboutPlant">About this plant</summary>\n'
+        '      <div class="about__body">\n'
+        f'        <p data-plant-desc>{esc(plant["desc"]["en"])}</p>\n'
+        f'        <p><a class="link" data-plant-wiki href="{esc(w["url"])}" hreflang="en" lang="en" target="_blank" rel="noopener noreferrer">'
+        f'{esc(w["label"])} <span aria-hidden="true">&#8599;</span></a></p>\n'
+        '      </div>\n'
+        '    </details>'
+    )
+
+
+def plant_data_tag(plant_data):
+    return ('<script type="application/json" id="plant-data">'
+            + json_inline(plant_data) + '</script>')
+
+
 def soon_html():
     return "\n".join(
         """    <li class="card card--soon">
@@ -139,9 +160,12 @@ def build(out, preview):
 
     out.mkdir(parents=True, exist_ok=True)
 
-    # shared site-root files
+    # shared site-root files (+ a short content hash so browsers pick up edits)
+    digest = hashlib.md5()
     for name in ("garden.css", "garden.js", "plant-view.js"):
         shutil.copyfile(SRC / name, out / name)
+        digest.update((SRC / name).read_bytes())
+    asset_v = digest.hexdigest()[:8]
     for folder in ("cards", "vendor"):
         if (out / folder).exists():
             shutil.rmtree(out / folder)
@@ -170,45 +194,54 @@ def build(out, preview):
             elif not app.is_file():
                 raise SystemExit(f"build_site: {idx} missing — copy the garden dist before running")
 
+        # coded gardens: plant data, growth stages and AR node transforms
+        plant = plants.get(slug) if (welcome and g.get("code")) else None
+        plant_data = stages = None
+        if plant:
+            src_growth = SRC / "growth" / slug
+            stages = sorted(src_growth.glob("*.glb"), key=lambda p: int(p.stem))
+            if len(stages) != 7:
+                raise SystemExit(f"build_site: {slug} needs 7 growth stages, found {len(stages)} "
+                                 f"(run python scripts/plant_stages.py {slug})")
+            glb = ROOT / g["dir"] / "src" / "assets" / "plants" / f"{slug}.glb"
+            plant_data = {
+                "name": plant["name"],
+                "desc": plant["desc"],
+                "wiki": plant["wiki"],
+                "stages": [f"stage-{i}.glb" for i in range(1, len(stages) + 1)],
+                "instances": node_instances(glb),
+            }
+
         if welcome:
             cfg = growth_cfg(g)
+            extra = {"PLANT_DETAILS": "", "PLANT_DATA_TAG": ""}
+            if plant_data:
+                extra = {
+                    "PLANT_DETAILS": plant_details_html(plant),
+                    "PLANT_DATA_TAG": plant_data_tag(plant_data),
+                }
             (gdir / "index.html").write_text(fill(
                 weekly_tpl if welcome == "weekly" else plain_tpl,
-                {"TITLE": esc(title), "SLUG": slug, **cfg},
+                {"TITLE": esc(title), "SLUG": slug, "V": asset_v, **cfg, **extra},
             ), encoding="utf-8")
 
-            if g.get("code") and slug in plants:
-                plant = plants[slug]
+            if plant_data:
                 # the card's page: wiki description + 3D growth + print button
                 (gdir / "print.html").write_text(fill(print_tpl, {
-                    "TITLE": esc(title), "SLUG": slug,
+                    "TITLE": esc(title), "SLUG": slug, "V": asset_v,
                     "STICKER_ALT": esc(f"{title} sticker — Gardenia Automata"),
                 }), encoding="utf-8")
                 shutil.copyfile(SRC / "print" / f"{slug}.webp", gdir / "sticker.webp")
-
-                src_growth = SRC / "growth" / slug
-                stages = sorted(src_growth.glob("*.glb"), key=lambda p: int(p.stem))
-                if len(stages) != 7:
-                    raise SystemExit(f"build_site: {slug} needs 7 growth stages, found {len(stages)} "
-                                     f"(run python scripts/plant_stages.py {slug})")
                 for i, stage in enumerate(stages, start=1):
                     shutil.copyfile(stage, gdir / f"stage-{i}.glb")
 
-                glb = ROOT / g["dir"] / "src" / "assets" / "plants" / f"{slug}.glb"
-                plant_data = {
-                    "name": plant["name"],
-                    "desc": plant["desc"],
-                    "wiki": plant["wiki"],
-                    "stages": [f"stage-{i}.glb" for i in range(1, len(stages) + 1)],
-                    "instances": node_instances(glb),
-                }
                 (gdir / "plant.html").write_text(fill(plant_tpl, {
                     "PLANT_NAME_EN": esc(plant["name"]["en"]),
                     "PLANT_DESC_EN": esc(plant["desc"]["en"]),
                     "WIKI_URL_EN": esc(plant["wiki"]["en"]["url"]),
                     "WIKI_LABEL_EN": esc(plant["wiki"]["en"]["label"]),
                     "PLANT_DATA": json_inline(plant_data),
-                    "TITLE": esc(title), "SLUG": slug,
+                    "TITLE": esc(title), "SLUG": slug, "V": asset_v,
                 }), encoding="utf-8")
 
                 cards.append(card_html(g, plant))
@@ -221,7 +254,7 @@ def build(out, preview):
                 })
 
     root_tpl = (SRC / "root-index.html").read_text(encoding="utf-8")
-    root_html = root_tpl.replace("{{CARDS}}", "\n".join(cards + [soon_html()]))
+    root_html = root_tpl.replace("{{V}}", asset_v).replace("{{CARDS}}", "\n".join(cards + [soon_html()]))
     root_html = root_html.replace("{{CARDS_DATA}}", json_inline(cards_data))
     (out / "index.html").write_text(root_html, encoding="utf-8")
     print(f"build_site: {len(cards)} card(s), {PLACEHOLDER_CARDS} placeholders, "

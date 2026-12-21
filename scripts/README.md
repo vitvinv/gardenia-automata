@@ -16,8 +16,16 @@ the intro page to `index.html`; placeholders `{{TITLE}} {{SLUG}} {{MODE}}
 
 - `/` — cards page: code field + one card per coded garden + 10 "planting
   soon" placeholders.
-- `/<slug>/` — QR landing (`welcome-weekly.html`): the sticker instructions and
-  "Open the camera" → `app.html` (`?age=N` is forwarded).
+- `/<slug>/` — sticker instruction page (`welcome-weekly.html`), laid out as a
+  mobile poster: `⚘` mark → big hero line → "blooms on Sunday…" line → the
+  "Open the camera" chip with a camera icon (same chip recipe as the top row,
+  48px full width on phones) → fine print about the camera permission; below a
+  rule the quiet zone: `<details>` "About this plant" (Wikipedia blurb + link
+  from `plants.json`, filled by garden.js via `#plant-data`) and the line
+  about the code on garden.v-e-v.org. The top-left chip is "Gardenia Automata"
+  → `/`; no footer and no link to `plant.html` (the plant card opens only from
+  the cards page). "Open the camera" pre-warms the cache, then goes to
+  `app.html` (`?age=N` is forwarded).
 - `/<slug>/plant.html` — the card's page: Wikipedia description + the plant's
   state for today (3D, on a white / dark panel) + "Print the sticker". No
   sticker instructions here (they live on `/<slug>/`).
@@ -92,9 +100,16 @@ the "← All gardens" / "← Back to the plant" footer link.
   SHA256, 200000 iterations, 8 bytes); the plain code lives on the sticker and
   in the gitignored `.agents/codes.local.json`. The root page derives the same
   hash and compares; nothing is stored server-side, opened cards live in
-  `localStorage.gardenia_opened`. Accepting a code scrolls the card into view,
-  flips it (crossfade when `prefers-reduced-motion` is set) and focuses the
-  link; the page remembers the result per browser.
+  `localStorage.gardenia_opened`. Accepting a code plays the card-open reveal
+  (mirrors v-e-v.org's `detailReveal`): the card jumps to the centre of the
+  screen (translate computed from its rect, scaled to fit ≤86% vw / ≤64% vh),
+  holds its cover (the sticker photo), flips to the full-bloom render
+  (`plant-7`) with a 1.9 s hold, then lands back in the grid where today's
+  stage takes over. It plays under `prefers-reduced-motion: reduce` too — the
+  main site's reveal is not gated on that either. `?reset=1` forgets the
+  opened cards and removes itself from the URL (re-testing). Template asset
+  URLs carry `?v=<md5 prefix of garden.css/js/plant-view.js>` (filled by
+  build_site) so browsers never keep an old CSS/JS.
 - Root page: the `About` disclosure sits right under the title
   (`<details class="about">`, text in the `aboutBody` i18n key), the `⚘` mark
   by the title is the same glyph as the "planting soon" cards

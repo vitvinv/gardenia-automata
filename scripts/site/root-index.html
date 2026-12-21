@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/garden.css">
+<link rel="stylesheet" href="/garden.css?v={{V}}">
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
 </head>
 <body class="page--wide">
@@ -29,12 +29,11 @@
     <details class="about">
       <summary data-i18n="about">About</summary>
       <div class="about__body" data-i18n="aboutBody">
-          <p>Gardenia Automata is a small garden that lives on stickers. Each sticker has a picture and a code: point your phone camera at the picture and a flower grows on top of it, right where the sticker is stuck.</p>
-          <p>A flower lives for one week. On Monday it comes up as a sprout, by Sunday it is in full bloom, and on the next Monday it starts over from a sprout.</p>
-          <p>Found a sticker? Enter its code below — the card opens, you can see the plant of the day and print the same sticker to keep it or stick it somewhere else.</p>
+          <p>Gardenia Automata is a small garden that lives on stickers. Each sticker has a picture and a code: point your phone camera at the picture and a flower grows on top of it, right where the sticker is stuck</p>
+          <p>A flower lives for one week. On Monday it comes up as a sprout, by Sunday it is in full bloom, and on the next Monday it starts over from a sprout</p>
       </div>
     </details>
-    <p class="lead" data-i18n="lead">Find a sticker, enter its code — the plant opens here and stays yours.</p>
+    <p class="lead" data-i18n="lead">Found a sticker? Type its code below: you can follow the plant from anywhere, and print the sticker to stick it wherever you like</p>
 
     <form class="code-form" id="code-form" novalidate>
       <label class="label" for="code" data-i18n="codeLabel">Sticker code</label>
@@ -59,8 +58,8 @@ window.GARDEN_I18N = {
   en: {
     langSwitch: 'Switch to Russian',
     about: 'About',
-    aboutBody: '<p>Gardenia Automata is a small garden that lives on stickers. Each sticker has a picture and a code: point your phone camera at the picture and a flower grows on top of it, right where the sticker is stuck.</p><p>A flower lives for one week. On Monday it comes up as a sprout, by Sunday it is in full bloom, and on the next Monday it starts over from a sprout.</p><p>Found a sticker? Enter its code below — the card opens, you can see the plant of the day and print the same sticker to keep it or stick it somewhere else.</p>',
-    lead: 'Find a sticker, enter its code — the plant opens here and stays yours.',
+    aboutBody: '<p>Gardenia Automata is a small garden that lives on stickers. Each sticker has a picture and a code: point your phone camera at the picture and a flower grows on top of it, right where the sticker is stuck</p><p>A flower lives for one week. On Monday it comes up as a sprout, by Sunday it is in full bloom, and on the next Monday it starts over from a sprout</p>',
+    lead: 'Found a sticker? Type its code below: you can follow the plant from anywhere, and print the sticker to stick it wherever you like',
     codeLabel: 'Sticker code',
     open: 'Open',
     plants: 'Plants',
@@ -71,9 +70,9 @@ window.GARDEN_I18N = {
   },
   ru: {
     about: 'О проекте',
-    aboutBody: '<p>Gardenia Automata — маленький сад, который живёт на стикерах. У каждого стикера есть картинка и код: наведи на картинку камеру телефона, и прямо там, где наклеен стикер, вырастет цветок.</p><p>Цветок живёт одну неделю. В понедельник проклёвывается росток, к воскресенью растение в полном цвету, а в следующий понедельник всё начинается с ростка.</p><p>Попался стикер? Введи его код ниже — карточка откроется, в ней видно, какое сегодня растение, а сам стикер можно распечатать и наклеить куда угодно.</p>',
+    aboutBody: '<p>Gardenia Automata — маленький сад, который живёт на стикерах. У каждого стикера есть картинка и код: наведи на картинку камеру телефона, и прямо там, где наклеен стикер, вырастет цветок</p><p>Цветок живёт одну неделю. В понедельник проклёвывается росток, к воскресенью растение в полном цвету, а в следующий понедельник всё начинается с ростка</p>',
     langSwitch: 'Переключить на английский',
-    lead: 'Найди стикер, введи код с него — растение откроется здесь и останется с тобой.',
+    lead: 'Попался стикер? Введи его код ниже, и сможешь наблюдать за растением откуда угодно. А ещё этот стикер можно распечатать и приклеить на любимом споте',
     codeLabel: 'Код со стикера',
     open: 'Открыть',
     plants: 'Растения',
@@ -84,6 +83,6 @@ window.GARDEN_I18N = {
   }
 };
 </script>
-<script src="/garden.js" defer></script>
+<script src="/garden.js?v={{V}}" defer></script>
 </body>
 </html>
