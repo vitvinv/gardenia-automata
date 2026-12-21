@@ -2,6 +2,6 @@
   "mode": "weekly",
   "count": 7,
   "window_minutes": 6,
-  "asset": "assets/gardens/garden_stage_{nn}.glb?v=5f503470",
+  "asset": "assets/gardens/garden_stage_{nn}.glb?v=c10de67e",
   "planted_key": "garden_planted_rudbeckia-hirta"
 }

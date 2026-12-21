@@ -110,27 +110,25 @@ def ar_nodes(slug):
     return nodes or [{"name": slug}]
 
 
-def smooth_normals(tris):
-    """Area-weighted vertex normals, shared between equal positions."""
-    a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
-    fn = np.cross(b - a, c - a)  # length = 2 * area
-    flat = tris.reshape(-1, 3)
-    keys = np.round(flat.astype(np.float64) * 1e5).astype(np.int64)
-    _, inv = np.unique(keys, axis=0, return_inverse=True)
-    acc = np.zeros((inv.max() + 1, 3), dtype=np.float64)
-    for k in range(3):
-        np.add.at(acc, inv[k::3], fn)
-    nrm = acc[inv]
-    length = np.linalg.norm(nrm, axis=1, keepdims=True)
+def flat_normals(tris):
+    """One normal per triangle (the Blender-export look).
+
+    Averaged smooth normals failed here: PlantStudio's petals and leaves are
+    very thin, opposite faces cancelled in the position-keyed average and the
+    plant rendered dark on the black AR card (nearly invisible in AR). Flat
+    normals match the plant.glb reference rendering.
+    """
+    fn = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    length = np.linalg.norm(fn, axis=1, keepdims=True)
     length[length == 0] = 1.0
-    return (nrm / length).astype(np.float32)
+    return (fn / length).astype(np.float32)          # (F, 3)
 
 
 def build_stage(slug, n):
     pos, idx, col = read_stage(SRC_STAGES / slug / f"{n}.glb")
     tris = pos[idx].reshape(-1, 3, 3)             # (F, 3, 3)
     face_col = col[idx].reshape(-1, 3, 4)[:, 0]   # (F, 4) — one colour per face
-    normals = smooth_normals(tris)                # (F*3, 3)
+    fn = flat_normals(tris)                       # (F, 3)
 
     # group faces by colour
     palette = {}
@@ -153,7 +151,7 @@ def build_stage(slug, n):
     for key in sorted(palette, key=lambda c: (-len(palette[c]), c)):
         faces = np.asarray(palette[key], dtype=np.int64)
         p = tris[faces].reshape(-1, 3).astype(np.float32)        # (3F, 3), non-indexed
-        nn = normals[faces.reshape(-1)]                          # (3F, 3)
+        nn = np.repeat(fn[faces], 3, axis=0)                     # (3F, 3)
 
         pv = add_view(p, 34962)
         accessors.append({"bufferView": pv, "componentType": 5126, "count": int(len(p)),
