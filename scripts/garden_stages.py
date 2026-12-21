@@ -24,6 +24,7 @@ convention:
 
 Writes gardens/<slug>/src/assets/gardens/garden_stage_01.glb .. 07.glb.
 """
+import hashlib
 import json
 import struct
 import sys
@@ -209,6 +210,40 @@ def build_stage(slug, n):
     return out
 
 
+def stage_rev(slug):
+    """Short content hash of the seven stage GLBs (cache-busting token)."""
+    d = ROOT / "gardens" / slug / "src" / "assets" / "gardens"
+    h = hashlib.sha256()
+    for f in sorted(d.glob("garden_stage_*.glb")):
+        h.update(f.name.encode("utf-8"))
+        h.update(f.read_bytes())
+    return h.hexdigest()[:8]
+
+
+def update_refs(slug):
+    """Point growth-config.json and the scene object at the stage GLBs with
+    ?v=<rev>, so phones drop a cached old stage after a rebuild (the site's
+    instruction page pre-warms the same URL from growth-config)."""
+    rev = stage_rev(slug)
+    gc = ROOT / "gardens" / slug / "src" / "growth-config.json"
+    cfg = json.loads(gc.read_text(encoding="utf-8"))
+    base_asset = cfg.get("asset", "assets/gardens/garden_stage_{nn}.glb").split("?")[0]
+    cfg["asset"] = f"{base_asset}?v={rev}"
+    gc.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+
+    sp = ROOT / "gardens" / slug / "src" / ".expanse.json"
+    scene = json.loads(sp.read_text(encoding="utf-8"))
+    for obj in scene.get("objects", {}).values():
+        if not isinstance(obj, dict):
+            continue
+        src = (obj.get("gltfModel") or {}).get("src") or {}
+        asset = src.get("asset") or ""
+        if asset.startswith("assets/gardens/garden_stage_"):
+            src["asset"] = asset.split("?")[0] + f"?v={rev}"
+    sp.write_text(json.dumps(scene, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"{slug}: ?v={rev} (growth-config + scene)")
+
+
 def main():
     wanted = sys.argv[1:] or list(SLUGS)
     for slug in wanted:
@@ -216,6 +251,7 @@ def main():
             raise SystemExit(f"garden_stages: unknown garden {slug!r} (have: {', '.join(SLUGS)})")
         for n in range(1, 8):
             build_stage(slug, n)
+        update_refs(slug)
 
 
 if __name__ == "__main__":
