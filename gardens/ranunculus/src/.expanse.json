@@ -213,12 +213,12 @@
       "gltfModel": {
         "src": {
           "type": "asset",
-          "asset": "assets/plants/ranunculus.glb"
+          "asset": "assets/gardens/garden_stage_07.glb"
         },
         "animationClip": "",
         "loop": true
       },
-      "name": "ranunculus.glb",
+      "name": "garden_stage_07.glb",
       "order": 9.689531900345047
     },
     "3dc09bb6-6d20-44ca-ae23-20aad615fde4": {

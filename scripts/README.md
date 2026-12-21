@@ -91,6 +91,17 @@ the "← All gardens" / "← Back to the plant" footer link.
   orange-flowered plant), seed 4118, days [4,8,14,22,32,44,58] (day 58 = AR
   black-eyed_Susan_4118, 1507 v / 1908 f and the same 4-colour palette).
 - `scripts/site/print/<slug>.webp` — 1200 px sticker art for the print page.
+- `scripts/garden_stages.py` — rebuilds the AR weekly stages
+  `gardens/<slug>/src/assets/gardens/garden_stage_01..07.glb` from the site
+  stages (`scripts/site/growth/<slug>/<n>.glb`): same triangles, re-wrapped in
+  the AR convention (one material per PlantStudio colour — `baseColorFactor`
+  r/g/b/255, metallic 0, roughness 0.6, doubleSided — smooth normals, node
+  transforms copied from the garden's `assets/plants/<slug>.glb`). Weekly
+  growth itself is `growth-config.json` `"mode": "weekly"`, `"count": 7` plus
+  the scene object `garden_stage_07.glb` (the one stage object the scene
+  keeps; `growth.js` swaps its asset per weekday at boot: Monday 01 …
+  Sunday 07) — no cron job needed. `?age=0..6` forces a day for testing, the
+  countdown pill ("days until bloom: N") is created by core `growth.js`.
 - `scripts/site_codes.py` — sticker code → `gardens.json` `"code"` block:
 
       python scripts/site_codes.py ranunculus 6682-5488   # print the block, paste it

@@ -107,10 +107,13 @@ const setupWeeklyPill = () => {
     if (!pill) {
       pill = document.createElement('div')
       pill.id = 'garden-countdown'
+      // styled like the site chips (v-e-v.org recipe): 11px/500, 8px radius,
+      // hairline border, .5 white + 18px blur
       pill.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;'
-        + 'background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);'
-        + 'color:#111111;border:1px solid rgba(17,17,17,.35);border-radius:999px;padding:7px 14px;'
-        + 'font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.2;white-space:nowrap;'
+        + 'background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);'
+        + 'color:#2f2f2f;border:1px solid rgba(33,33,33,.14);border-radius:8px;padding:6px 9px;'
+        + 'font-family:Inter,Arial,Helvetica,sans-serif;font-size:11px;font-weight:500;'
+        + 'letter-spacing:.02em;line-height:1.3;white-space:nowrap;'
       document.body.appendChild(pill)
     }
     const update = () => {
