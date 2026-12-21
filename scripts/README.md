@@ -85,11 +85,14 @@ the "← All gardens" / "← Back to the plant" footer link.
   `python scripts/plant_stages.py [slug]` (PlantStudio core via
   `scripts/plant_glb.py`, --no-compress --no-decimate). Ages match the AR
   plants exactly: ranunculus = 'buttercup' seed 5957, days
-  [3,8,14,22,33,45,57] (day 57 = AR buttercup_5957, 5131 v / 7630 f);
+  [16,23,30,37,44,51,57] (day 57 = AR buttercup_5957, 5131 v / 7630 f);
   rudbeckia-hirta = the Wildflowers-library `'black-eyed Susan'` (lowercase
   b — the `'Black-eyed Susan'` entries in the other .pla files are another,
-  orange-flowered plant), seed 4118, days [4,8,14,22,32,44,58] (day 58 = AR
-  black-eyed_Susan_4118, 1507 v / 1908 f and the same 4-colour palette).
+  orange-flowered plant), seed 4118, days [12,20,28,35,42,50,58] (day 58 = AR
+  black-eyed_Susan_4118, 1507 v / 1908 f and the same 4-colour palette). The
+  week starts at a visible young plant: the earliest days (3–8) are only
+  5–14 % of the full-bloom height and vanish on the dark AR sticker, the
+  current Monday stage is 28–29 % (heights measured with tmp/sample_days.py).
 - `scripts/site/print/<slug>.webp` — 1200 px sticker art for the print page.
 - `scripts/garden_stages.py` — rebuilds the AR weekly stages
   `gardens/<slug>/src/assets/gardens/garden_stage_01..07.glb` from the site

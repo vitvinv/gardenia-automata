@@ -14,8 +14,9 @@ the Wildflowers-library 'black-eyed Susan' (lowercase b — NOT the 'Black-eyed
 Susan' entries of the other .pla files, those are a different, orange-flowered
 plant) at day 58 (1507 v / 1908 f, exactly the AR counts and palette). The AR
 scene holds three copies of the Susan, placed with the node transforms of the
-garden's plant.glb — the page viewer re-applies those. Early stages sit closer
-together, late ones further apart, so the week reads as sprout -> full bloom.
+garden's plant.glb — the page viewer re-applies those. The last day is always
+the AR plant; the earlier days are spread so the week reads as sprout -> full
+bloom and Monday's sprout is still big enough to see in AR.
 
 Generated GLBs carry vertex colours and no material: the page viewer sets
 metalness 0 / DoubleSide, otherwise the glTF default (metalness 1) renders
@@ -33,8 +34,12 @@ OUT = ROOT / "scripts" / "site" / "growth"
 BASE_DATE = dt.date(2026, 12, 14)   # only the differences between days matter
 
 STAGES = {
-    "ranunculus": {"species": "buttercup", "seed": 5957, "days": [3, 8, 14, 22, 33, 45, 57]},
-    "rudbeckia-hirta": {"species": "black-eyed Susan", "seed": 4118, "days": [4, 8, 14, 22, 32, 44, 58]},
+    # Monday stage 1 has to read as a sprout on a phone in AR (no zoom there):
+    # day 3-8 plants are only 5-14 % of the full-bloom height and vanish on
+    # the dark sticker, so the week starts at a visible young plant instead.
+    # Days picked from tmp/sample_days.py height curve (28 % … 100 %).
+    "ranunculus": {"species": "buttercup", "seed": 5957, "days": [16, 23, 30, 37, 44, 51, 57]},
+    "rudbeckia-hirta": {"species": "black-eyed Susan", "seed": 4118, "days": [12, 20, 28, 35, 42, 50, 58]},
 }
 
 
