@@ -3,7 +3,8 @@
    hairline rgba(33,33,33,.14), 8px radius, 11px Inter chips
    (rgba(255,255,255,.5) + 18px blur, hover .85, pressed #c2c2c2·.85), the
    small caps author name, and a round icon chip for the language switch.
-   Light theme by default; follows prefers-color-scheme: dark. */
+   Light theme by default; follows prefers-color-scheme: dark, except pages
+   marked <html class="light"> (the QR landing page), which are always white. */
 
 :root {
   color-scheme: light dark;
@@ -41,7 +42,7 @@
    dark-mode extension or the OS setting turns everything dark — including
    the backdrop of the 3D flower (--stage-bg). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light) {
     --stage-bg: #111111;
     --ink: #f4f4f4;
     --text: #e4e4e4;
@@ -57,6 +58,8 @@
     --chip-border: rgba(255, 255, 255, .18);
   }
 }
+
+:root.light { color-scheme: light; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -455,7 +458,7 @@ a { color: inherit; }
 .poster__sub { margin: 2px 0 14px; font-size: var(--t-lead); line-height: 1.45; color: var(--muted); max-width: var(--measure); }
 .poster__cta { width: 100%; }
 
-/* the button is the same chip as the ones in the top row — just taller */
+/* the one action on the page: solid ink, so it cannot be missed */
 .btn-hero {
   display: inline-flex;
   align-items: center;
@@ -463,22 +466,20 @@ a { color: inherit; }
   gap: 8px;
   height: 44px;
   padding: 0 14px;
-  border: 1px solid var(--chip-border);
+  border: 1px solid var(--ink);
   border-radius: var(--r);
-  background: var(--chip-bg);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  color: var(--text);
+  background: var(--ink);
+  color: var(--ground);
   font-family: inherit;
   font-size: var(--t-ctl);
   font-weight: 500;
   letter-spacing: .02em;
   line-height: 1.3;
   cursor: pointer;
-  transition: background .16s ease, color .16s ease, border-color .16s ease;
+  transition: opacity .16s ease;
 }
-.btn-hero:hover { background: var(--chip-bg-hover); border-color: var(--line-strong); color: var(--ink); }
-.btn-hero:active { background: var(--chip-active); }
+.btn-hero:hover { opacity: .88; }
+.btn-hero:active { opacity: .72; }
 .btn-hero:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .btn-hero[aria-busy="true"] { opacity: .55; pointer-events: none; }
 .btn-hero svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
