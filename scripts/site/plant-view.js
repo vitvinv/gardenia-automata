@@ -9,7 +9,7 @@
    several plants (black-eyed Susan) the AR node transforms are re-applied so
    the page matches the sticker.
    The canvas is transparent: the backdrop is the .grow3d__stage element
-   (CSS --stage-bg), so it follows the light / dark theme by itself. Every
+   (CSS --stage-bg). Every
    stage is framed against the full-bloom stage, so the flower sits low and
    small on Monday and fills the frame on Sunday. */
 import * as THREE from 'three';

@@ -3,11 +3,11 @@
    hairline rgba(33,33,33,.14), 8px radius, 11px Inter chips
    (rgba(255,255,255,.5) + 18px blur, hover .85, pressed #c2c2c2·.85), the
    small caps author name, and a round icon chip for the language switch.
-   Light theme by default; follows prefers-color-scheme: dark, except pages
-   marked <html class="light"> (the QR landing page), which are always white. */
+   White, like v-e-v.org, whatever the system theme: no dark palette here.
+   A browser add-on that darkens pages still can. */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --stage-bg: #ffffff;     /* backdrop behind the 3D flower */
   --ink: #1f1f1f;          /* headings, active states (v-e-v.org emphasis) */
   --text: #2f2f2f;         /* body, chip labels */
@@ -37,29 +37,6 @@
   --gap: clamp(22px, 6vh, 52px);
   --r: 8px;
 }
-
-/* Dark mode: the site follows the system / browser colour scheme, so a
-   dark-mode extension or the OS setting turns everything dark — including
-   the backdrop of the 3D flower (--stage-bg). */
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --stage-bg: #111111;
-    --ink: #f4f4f4;
-    --text: #e4e4e4;
-    --muted: #b8b8b8;
-    --meta: #9a9a9a;
-    --ground: #111111;
-    --wash: #1b1b1b;
-    --line: rgba(255, 255, 255, .16);
-    --line-strong: rgba(255, 255, 255, .36);
-    --chip-bg: rgba(255, 255, 255, .08);
-    --chip-bg-hover: rgba(255, 255, 255, .16);
-    --chip-active: rgba(255, 255, 255, .28);
-    --chip-border: rgba(255, 255, 255, .18);
-  }
-}
-
-:root.light { color-scheme: light; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }

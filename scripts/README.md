@@ -27,7 +27,7 @@ the intro page to `index.html`; placeholders `{{TITLE}} {{SLUG}} {{MODE}}
   the cards page). "Open the camera" pre-warms the cache, then goes to
   `app.html` (`?age=N` is forwarded).
 - `/<slug>/plant.html` — the card's page: Wikipedia description + the plant's
-  state for today (3D, on a white / dark panel) + "Print the sticker". No
+  state for today (3D, on a white panel) + "Print the sticker". No
   sticker instructions here (they live on `/<slug>/`).
 - `/<slug>/print.html` — printable sticker (print stylesheet keeps only the
   100 × 100 mm art).
@@ -39,9 +39,8 @@ ink `#1f1f1f` / text `#2f2f2f` / muted `#4f4f4f`, hairline `rgba(33,33,33,.14)`,
 Inter, letter-spacing .02em, padding 6px 9px (28px tall), `rgba(255,255,255,.5)`
 fill + `blur(18px)`, hover `.85`, pressed `#c2c2c2·.85`. `.btn--lg` is the same
 chip with a little more padding (12px). Column: `--measure: 34rem` (cards page
-42rem). Dark mode: the whole site follows `prefers-color-scheme: dark` (dark
-tokens, chips `rgba(255,255,255,.08)`, `--stage-bg: #111111` so the 3D flower
-sits on a dark panel in dark mode and on white otherwise).
+42rem). Always white, whatever the system theme (no `prefers-color-scheme`
+rules); only a darkening browser add-on changes that.
 
 Top row (`<header class="site-head">`, sticky, transparent, pointer-events
 only on the children): two chips, no bar — the author's name left
@@ -64,8 +63,7 @@ the "← All gardens" / "← Back to the plant" footer link.
   still frame, no animation, no pointer interaction. It loads today's stage
   plus the full-bloom stage (only to frame the whole week: the sprout stays a
   small figure at the bottom of the same frame). The canvas is transparent
-  and sits on `.grow3d__stage` (`--stage-bg`), so light/dark theme switching
-  needs no re-render. The stages carry no material, so the viewer sets
+  and sits on `.grow3d__stage` (`--stage-bg`). The stages carry no material, so the viewer sets
   metalness 0 / DoubleSide (the glTF default metalness 1 renders them dark).
   `plant-data.instances` re-applies the AR `plant.glb` node transforms to the
   stage (black-eyed Susan is three plants in the AR scene).
