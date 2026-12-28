@@ -353,7 +353,6 @@
       import('/plant-view.js').then(function (mod) {
         return mod.mount(stageHost, {
           stages: plant.stages,
-          instances: plant.instances || null,
           day: currentDay
         });
       }).catch(function () {

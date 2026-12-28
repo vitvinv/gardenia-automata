@@ -1,5 +1,5 @@
 """
-Headless plant GLB regenerator (PlantStudio core + headless Blender decimation).
+Headless plant GLB regenerator (PlantStudio core, no Blender needed).
 
 Reads per-plant JSON configs from the garden's `src/assets/plants/*.json`,
 grows each plant deterministically at `day = today - planted_date` using the
@@ -27,21 +27,18 @@ Output matches the Blender addon's export conventions:
 
 Usage:
     python scripts/plant_glb.py [--plants-dir DIR] [--day YYYY-MM-DD] [--no-compress]
-                                [--no-decimate] [--blender PATH]
+                                [--no-decimate]
 
-Decimation is done by a headless Blender instance running
-scripts/blender_decimate.py (Decimate modifier, COLLAPSE mode). If no Blender
-binary is found, the script falls back to the pure-Python QEM decimator so the
-pipeline keeps working in CI.
+Decimation is core/decimate.py: the same mesh as Blender's Decimate modifier
+(Collapse), and every face keeps its colour. scripts/plant_stages.py imports the
+grow + draw step from here for the weekly AR stages.
 """
 
 import argparse
 import json
-import os
 import shutil
 import subprocess
 import sys
-import tempfile
 from datetime import date, datetime
 from pathlib import Path
 
@@ -60,7 +57,6 @@ from plantstudio_blender.core.tdo_parser import TdoLibrary
 from plantstudio_blender.core.decimate import simplify_mesh
 
 DATA_DIR = ROOT / "plantstudio_blender" / "data"
-BLENDER_SCRIPT = ROOT / "scripts" / "blender_decimate.py"
 
 
 def default_plants_dir():
@@ -77,30 +73,7 @@ def default_plants_dir():
             candidates.append(d)
     return candidates[0] if len(candidates) == 1 else None
 
-# Headless Blender Decimate modifier settings.
-DECIMATE_MODE = "COLLAPSE"
 DECIMATE_RATIO = 0.2
-
-# Common places Blender installs; overridable via BLENDER_EXE or --blender.
-BLENDER_CANDIDATES = [
-    str(Path.home() / "Documents" / "stable" / "blender-5.2.1-lts.9e2066aef7ef" / "blender.exe"),
-    str(Path.home() / "Documents" / "stable" / "blender-4.5.13-lts.daeeeca98fb0" / "blender.exe"),
-    "/usr/bin/blender",
-    "/usr/local/bin/blender",
-]
-
-
-def find_blender(explicit=None):
-    """Resolve the Blender executable for headless decimation."""
-    if explicit:
-        return explicit if Path(explicit).exists() else None
-    env = os.environ.get("BLENDER_EXE")
-    if env and Path(env).exists():
-        return env
-    for candidate in BLENDER_CANDIDATES:
-        if Path(candidate).exists():
-            return candidate
-    return shutil.which("blender")
 
 
 def orient_vertices(vertices):
@@ -110,7 +83,7 @@ def orient_vertices(vertices):
 
 def to_gltf_vertices(vertices):
     """Blender Z-up -> glTF Y-up, matching Blender's native glTF exporter."""
-    return [(x, z, -y) for (x, y, z) in orient_vertices(vertices)]
+    return [(x, z, -y) for (x, y, z) in vertices]
 
 
 def compute_day_n(planted_date_str, today=None):
@@ -168,78 +141,21 @@ def run_draco_compression(src, dst):
         return False
 
 
-def run_blender_decimate(blender_path, vertices, faces, ratio=DECIMATE_RATIO,
-                         mode=DECIMATE_MODE):
-    """Decimate a mesh by shelling out to a headless Blender instance.
-
-    Returns {"vertices": [...], "faces": [...]} for the decimated mesh.
-    Raises subprocess.CalledProcessError if Blender fails.
-    """
-    with tempfile.TemporaryDirectory(prefix="plant_decimate_") as tmp:
-        tmp_dir = Path(tmp)
-        in_path = tmp_dir / "mesh_in.json"
-        out_path = tmp_dir / "mesh_out.json"
-        in_path.write_text(json.dumps(
-            {"vertices": [list(v) for v in vertices],
-             "faces": [list(f) for f in faces]}), encoding="utf-8")
-        cmd = [
-            blender_path, "--background", "--factory-startup",
-            "--python", str(BLENDER_SCRIPT), "--",
-            str(in_path), str(out_path), "--ratio", str(ratio),
-            "--mode", mode,
-        ]
-        subprocess.run(cmd, check=True, capture_output=True, text=True,
-                       timeout=600)
-        return json.loads(out_path.read_text(encoding="utf-8"))
-
-
-def rebake_face_colors(orig_verts, orig_faces, orig_colors, new_verts,
-                       new_faces):
-    """Color each decimated face from its nearest original face centroid.
-
-    Blender's Decimate modifier merges vertices, so exact per-face color
-    mapping is lost. For each new face we take the color of the original face
-    whose centroid is nearest — deterministic, palette-preserving, and keeps
-    the exploded-per-face-color output convention of this pipeline.
-    """
-    ov = np.asarray(orig_verts, dtype=np.float64)
-    nv = np.asarray(new_verts, dtype=np.float64)
-    orig_centroids = ov[np.asarray(orig_faces, dtype=np.int64)].mean(axis=1)
-    new_centroids = nv[np.asarray(new_faces, dtype=np.int64)].mean(axis=1)
-
-    colors = np.zeros((len(new_centroids), 3), dtype=np.int64)
-    chunk = 64
-    for start in range(0, len(new_centroids), chunk):
-        block = new_centroids[start:start + chunk]
-        dist2 = ((block[:, None, :] - orig_centroids[None, :, :]) ** 2).sum(axis=2)
-        nearest = np.argmin(dist2, axis=1)
-        colors[start:start + chunk] = np.asarray(orig_colors, dtype=np.int64)[nearest]
-    return [tuple(int(c) for c in row) for row in colors]
-
-
-def decimate_data(data, blender_path=None):
-    """Decimate a {vertices, faces, face_colors} mesh dict.
-
-    Prefers a headless Blender instance (Decimate modifier, COLLAPSE ratio
-    0.2); falls back to the pure-Python QEM decimator when no Blender binary
-    is available so CI stays green.
-    """
-    if blender_path:
-        decimated = run_blender_decimate(blender_path, data["vertices"],
-                                         data["faces"])
-        data = dict(data)
-        data["face_colors"] = rebake_face_colors(
-            data["vertices"], data["faces"], data["face_colors"],
-            decimated["vertices"], decimated["faces"])
-        data["vertices"] = decimated["vertices"]
-        data["faces"] = decimated["faces"]
-        return data
-    return simplify_mesh(data["vertices"], data["faces"], data["face_colors"],
-                         DECIMATE_RATIO)
+def grow_mesh(species, day, seed, tdo_lib):
+    """The plant at `day` as {vertices, faces, face_colors}: meters, Blender's
+    Z-up axes (what the decimator needs to match the modifier exactly)."""
+    plant = grow_species(species, day, seed=seed, tdo_library=tdo_lib)
+    buffer = MeshBuffer()
+    turtle = MeshTurtle(buffer)
+    turtle.setScale_pixelsPerMm(0.001)  # mm -> meters (same as scene_bridge)
+    draw_plant(plant, turtle)
+    data = buffer.to_mesh_data()
+    data["vertices"] = orient_vertices(data["vertices"])
+    return data
 
 
 def regenerate_plant(config, plants_dir, day_override=None, compress=True,
-                     decimate=True, lib=None, tdo_lib=None, blender_path=None):
+                     decimate=True, lib=None, tdo_lib=None):
     plant_id = config.get("plant_id")
     species_name = config.get("species")
     seed = config.get("seed", 0)
@@ -258,22 +174,16 @@ def regenerate_plant(config, plants_dir, day_override=None, compress=True,
         raise ValueError(f"unknown species '{species_name}' (library has "
                          f"{len(lib)} species)")
 
-    plant = grow_species(species, day_n, seed=seed, tdo_library=tdo_lib)
-    buffer = MeshBuffer()
-    turtle = MeshTurtle(buffer)
-    turtle.setScale_pixelsPerMm(0.001)  # mm -> meters (same as scene_bridge)
-    draw_plant(plant, turtle)
-
-    verts, faces = buffer.stats()
-    if faces == 0:
+    data = grow_mesh(species, day_n, seed, tdo_lib)
+    full_faces = len(data["faces"])
+    if full_faces == 0:
         print(f"  [{plant_id}] ({species_name}): day {day_n} - EMPTY mesh, "
               f"skipping (existing GLB kept)")
         return None
 
-    data = buffer.to_mesh_data()
-    full_faces = len(data["faces"])
     if decimate:
-        data = decimate_data(data, blender_path=blender_path)
+        data = simplify_mesh(data["vertices"], data["faces"],
+                             data["face_colors"], DECIMATE_RATIO)
     lod_faces = len(data["faces"])
     mesh = build_trimesh(data)
 
@@ -292,7 +202,7 @@ def regenerate_plant(config, plants_dir, day_override=None, compress=True,
         face_stats = f"{full_faces}f -> {lod_faces}f (ratio {DECIMATE_RATIO})"
     else:
         face_stats = f"{full_faces}f"
-    print(f"  [{plant_id}] ({species_name}): day {day_n}, {verts}v/{face_stats}, "
+    print(f"  [{plant_id}] ({species_name}): day {day_n}, {face_stats}, "
           f"bounds y {bounds[0][1]:.2f}..{bounds[1][1]:.2f}m, {size_kb:.0f} KB")
     return out_path
 
@@ -308,19 +218,7 @@ def main():
                         help="Skip Draco compression")
     parser.add_argument("--no-decimate", action="store_true",
                         help="Export full-detail meshes (skip decimation)")
-    parser.add_argument("--blender", type=str, default=None,
-                        help="Path to the Blender executable used for "
-                             "decimation (default: BLENDER_EXE, common install "
-                             "paths, or blender on PATH)")
     args = parser.parse_args()
-
-    blender_path = find_blender(args.blender)
-    if not args.no_decimate and blender_path:
-        print(f"Decimator: headless Blender ({Path(blender_path).name}), "
-              f"mode {DECIMATE_MODE}, ratio {DECIMATE_RATIO}")
-    elif not args.no_decimate:
-        print("WARNING: no Blender binary found; decimation falls back to the "
-              "pure-Python QEM decimator")
 
     plants_dir = Path(args.plants_dir) if args.plants_dir else default_plants_dir()
     if plants_dir is None:
@@ -352,8 +250,7 @@ def main():
             regenerate_plant(config, plants_dir, day_override=day_override,
                              compress=not args.no_compress,
                              decimate=not args.no_decimate,
-                             lib=lib, tdo_lib=tdo_lib,
-                             blender_path=blender_path)
+                             lib=lib, tdo_lib=tdo_lib)
         except Exception as e:
             failed += 1
             print(f"  [{config_path.name}] ERROR: {e}")

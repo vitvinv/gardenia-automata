@@ -2,6 +2,6 @@
   "mode": "weekly",
   "count": 7,
   "window_minutes": 6,
-  "asset": "assets/gardens/garden_stage_{nn}.glb?v=b3858e0e",
+  "asset": "assets/gardens/garden_stage_{nn}.glb?v=596cde27",
   "planted_key": "garden_planted_ranunculus"
 }

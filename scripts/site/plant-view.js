@@ -4,10 +4,8 @@
 
    Shows the plant's stage for the day the visitor came (Monday = stage 1
    sprout ... Sunday = stage 7 full bloom): a still frame, not an animation.
-   The stages come from scripts/plant_stages.py (the garden's own species and
-   seed, same plants the AR scene uses); for a garden whose AR file holds
-   several plants (black-eyed Susan) the AR node transforms are re-applied so
-   the page matches the sticker.
+   The stages are the AR app's own files (scripts/plant_stages.py), so the page
+   always matches the sticker.
    The canvas is transparent: the backdrop is the .grow3d__stage element
    (CSS --stage-bg). Every
    stage is framed against the full-bloom stage, so the flower sits low and
@@ -18,7 +16,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export function mount(host, opts) {
   const urls = opts.stages || [];
   if (!urls.length) return Promise.resolve(null);
-  const instances = opts.instances && opts.instances.length ? opts.instances : null;
   const day = Math.max(0, Math.min(urls.length - 1, opts.day || 0));
   const last = urls.length - 1;
 
@@ -45,22 +42,10 @@ export function mount(host, opts) {
     gltf.scene.traverse(function (o) {
       if (!o.isMesh) return;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
-      // stage GLBs ship without a material: undo the glTF default (metalness
-      // 1) and keep the palette visible from both sides
-      mats.forEach(function (m) { m.metalness = 0; m.roughness = 0.85; m.side = THREE.DoubleSide; });
+      mats.forEach(function (m) { m.roughness = 0.85; });
     });
     const g = new THREE.Group();
-    if (instances) {
-      instances.forEach(function (inst, i) {
-        const node = i === 0 ? gltf.scene : gltf.scene.clone(true);
-        if (inst.t) node.position.fromArray(inst.t);
-        if (inst.s) node.scale.fromArray(inst.s);
-        if (inst.r) node.quaternion.fromArray(inst.r);
-        g.add(node);
-      });
-    } else {
-      g.add(gltf.scene);
-    }
+    g.add(gltf.scene);
     g.rotation.y = START_ROT;
     g.updateMatrixWorld(true);
     return g;

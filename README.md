@@ -25,7 +25,7 @@ and as a Blender addon for arranging plants. The AR part is built with
 | `core/` | Shared engine and the only source of build config and runtime modules: webpack config, PostFX, weekly growth, camera guard, new-garden template. `scripts/sync_core.py` copies it into every garden |
 | `gardens/<slug>/` | One self-contained 8th Wall Studio project per garden (webpack build, image tracking, PostFX, assets, scene, image targets), deployed at `/<slug>/` |
 | `gardens.json` | Garden registry: dir → slug, title, welcome page type, code hash |
-| `scripts/` | `sync_core.py`, `new_garden.py`, `build_site.py`, plant GLB regenerator, compare/audit tooling |
+| `scripts/` | `sync_core.py`, `new_garden.py`, `build_site.py`, `plant_stages.py` (the weekly models), plant GLB regenerator |
 | `scripts/site/` | The pages of garden.v-e-v.org: cards, sticker instructions, plant and print pages |
 | `plantstudio_blender/` | Pure-Python core and plant data for the growth pipeline and CI tests |
 | `.github/workflows/` | `deploy.yml` (Pages deploy), `grow.yml` (daily growth, currently disabled because gardens use weekly growth), `test-addon.yml` (core tests) |
@@ -110,7 +110,8 @@ at them.
 
 Each garden has seven stage models, one per weekday. When the page loads,
 `src/growth.js` picks the one for the visitor's local day, so there is no
-planting date, no wilting and no scheduled job. Add `?age=0` (Monday) to
+planting date, no wilting and no scheduled job. `python scripts/plant_stages.py`
+builds the models; the plant pages of the site show the same files. Add `?age=0` (Monday) to
 `?age=6` (Sunday) to the URL to see any day.
 
 The settings are in `gardens/<slug>/src/growth-config.json`: `"mode": "weekly"`,
@@ -122,9 +123,12 @@ The growth simulation comes from the
 [PlantStudio Blender addon](https://github.com/vitvinv/plantstudio-blender)
 (63 species, deterministic seeds, GLB export, animation; Blender 4.2 + 5.x).
 
+`plantstudio_blender/` is a copy of its core and plants. Never edit it here:
+change the addon, copy it over, then run `python scripts/plant_stages.py`.
+
 ## Development
 
 - Build one garden: `cd gardens/<slug> && npm ci && npm run build`
 - GLB regeneration: `python scripts/plant_glb.py [--plants-dir DIR] [--day YYYY-MM-DD] [--no-compress]`
-- Core tests: `python -m pytest plantstudio_blender/tests/`
+- Tests: `python -m pytest plantstudio_blender/tests/ scripts/`
 - Garden docs: `gardens/<slug>/README.md`

@@ -213,7 +213,7 @@
       "gltfModel": {
         "src": {
           "type": "asset",
-          "asset": "assets/gardens/garden_stage_07.glb?v=b3858e0e"
+          "asset": "assets/gardens/garden_stage_07.glb?v=596cde27"
         },
         "animationClip": "",
         "loop": true

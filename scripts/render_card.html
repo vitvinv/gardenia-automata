@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- Renders one card picture (scripts/site/cards/<slug>-plant-<n>.webp) from the
+     stage models. Serve the repo root (python -m http.server) and open
+       /scripts/render_card.html?slug=ranunculus&n=3
+     then save the picture as webp. All seven days are shot with the camera of
+     the full-bloom stage, so the sprout stays small at the bottom. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#111;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{ "imports": { "three": "/scripts/site/vendor/three/three.module.js", "three/addons/": "/scripts/site/vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<script>window.addEventListener("error", e => { window.__err = (window.__err||"") + e.message + " @ " + (e.filename||"") + ":" + e.lineno + "\n"; }); window.addEventListener("unhandledrejection", e => { window.__err = (window.__err||"") + "REJ " + (e.reason && (e.reason.message || e.reason)) + "\n"; });</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const Q = new URLSearchParams(location.search);
+const W = Number(Q.get('w') || 640), H = Number(Q.get('h') || 896);
+const stage = (n) => `/gardens/${Q.get('slug')}/src/assets/gardens/garden_stage_0${n}.glb`;
+const bg = Q.get('bg') || '#111111';
+document.body.style.background = bg;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(1);
+renderer.setClearColor(new THREE.Color(bg), 1);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+sun.position.set(2.2, 3.0, 2.4);
+scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(26, W / H, 0.01, 100);
+const loader = new GLTFLoader();
+const gltf = await loader.loadAsync(stage(Q.get('n') || 7));
+
+const ROT = Number(Q.get('rot') || -0.55);
+function build(srcScene) {
+  const g = new THREE.Group();
+  g.add(srcScene);
+  g.rotation.y = ROT;
+  g.updateMatrixWorld(true);
+  return g;
+}
+function matte(scene3) {
+  scene3.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach((m) => { m.roughness = 0.85; });
+  });
+}
+
+matte(gltf.scene);
+const root = build(gltf.scene);
+scene.add(root);
+
+const bloom = await loader.loadAsync(stage(7));
+matte(bloom.scene);
+const frameGroup = build(bloom.scene);
+const box = new THREE.Box3().setFromObject(frameGroup);
+const size = box.getSize(new THREE.Vector3());
+const center = box.getCenter(new THREE.Vector3());
+root.position.sub(center);
+
+const halfW = size.x / 2;
+const halfH = size.y / 2;
+const vfov = THREE.MathUtils.degToRad(camera.fov);
+const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+const dist = Math.max(halfH / Math.tan(vfov / 2), halfW / Math.tan(hfov / 2)) * Number(Q.get('pad') || 1.14);
+camera.position.set(0, 0, dist);
+camera.lookAt(0, 0, 0);
+
+renderer.render(scene, camera);
+window.__ready = true;
+</script>
+</body>
+</html>

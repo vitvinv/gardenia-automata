@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - "plantstudio_blender/**"
+      - "scripts/plant_*.py"
+      - "scripts/test_plant_stages.py"
+      - "gardens/*/src/**"
   workflow_dispatch:
 
 jobs:
@@ -21,8 +24,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install pytest
-        run: pip install pytest
+      - name: Install dependencies
+        run: pip install pytest -r scripts/requirements.txt
 
       - name: Run core tests
-        run: python -m pytest plantstudio_blender/tests/ -v
+        run: python -m pytest plantstudio_blender/tests/ scripts/ -v
