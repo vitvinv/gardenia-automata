@@ -12,7 +12,6 @@ The order of random calls mirrors the original source.
 
 from .rng import PdRandom
 from . import math3d as umath
-from .math3d import SCurve  # noqa: F401 (re-exported for compatibility)
 
 # arrangement constants (from uplant.py)
 kArrangementAlternate = 0
@@ -190,7 +189,7 @@ class PdMeristem(PdPlantPart):
             if pMeristem.branchingDistance == 0:
                 decisionPercent = pMeristem.branchingIndex
             else:
-                decisionPercent = pMeristem.branchingIndex * umath.min(1.0, umath.max(0.0,
+                decisionPercent = pMeristem.branchingIndex * min(1.0, max(0.0,
                     umath.safedivExcept(self.phytomerAttachedTo.distanceFromApicalMeristem(),
                                         pMeristem.branchingDistance, 0)))
         else:

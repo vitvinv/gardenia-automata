@@ -14,8 +14,6 @@ plantstudio_blender/*
 !plantstudio_blender/data/**
 !plantstudio_blender/tests/
 !plantstudio_blender/tests/**
-!plantstudio_blender/tools/
-!plantstudio_blender/tools/**
 plantstudio_blender/**/__pycache__/
 plantstudio_blender/**/*.pyc
 plantstudio_blender/**/.pytest_cache/

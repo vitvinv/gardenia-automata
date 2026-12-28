@@ -25,7 +25,6 @@ class PdInternode(PdPlantPart):
         # drawing state
         self.internodeAngle = 0.0
         self.distanceFromApicalMeristem_val = 0.0
-        self.distanceFromFirstPhytomer_val = 0.0
 
     def partType(self):
         return kPartTypePhytomer
@@ -80,31 +79,24 @@ class PdInternode(PdPlantPart):
     def nextDay(self):
         super().nextDay()
         if self.liveBiomass_pctMPB > 0:
-            try:
-                te = umath.max(0.0, umath.min(500.0,
-                    umath.safedivExcept(self.liveBiomass_pctMPB - self.newBiomassForDay_pctMPB,
-                                         self.liveBiomass_pctMPB, 0) * self.lengthExpansion
-                    + umath.safedivExcept(self.newBiomassForDay_pctMPB,
-                                          self.liveBiomass_pctMPB, 0) * 1.0))
-                self.lengthExpansion = te
-            except Exception:
-                pass
-            try:
-                te = umath.max(0.0, umath.min(50.0,
-                    umath.safedivExcept(self.liveBiomass_pctMPB - self.newBiomassForDay_pctMPB,
-                                         self.liveBiomass_pctMPB, 0) * self.widthExpansion
-                    + umath.safedivExcept(self.newBiomassForDay_pctMPB,
-                                          self.liveBiomass_pctMPB, 0) * 1.0))
-                self.widthExpansion = te
-            except Exception:
-                pass
+            # safedivExcept already handles zero division — no exception
+            # guard here (it hid real bugs, e.g. a latent NameError)
+            self.lengthExpansion = max(0.0, min(500.0,
+                umath.safedivExcept(self.liveBiomass_pctMPB - self.newBiomassForDay_pctMPB,
+                                     self.liveBiomass_pctMPB, 0) * self.lengthExpansion
+                + umath.safedivExcept(self.newBiomassForDay_pctMPB,
+                                      self.liveBiomass_pctMPB, 0) * 1.0))
+            self.widthExpansion = max(0.0, min(50.0,
+                umath.safedivExcept(self.liveBiomass_pctMPB - self.newBiomassForDay_pctMPB,
+                                     self.liveBiomass_pctMPB, 0) * self.widthExpansion
+                + umath.safedivExcept(self.newBiomassForDay_pctMPB,
+                                      self.liveBiomass_pctMPB, 0) * 1.0))
             if self.plant.floweringHasStarted:
                 self.boltingExpansion = umath.linearGrowthWithFactor(
                     self.boltingExpansion,
                     self.plant.pInternode.lengthMultiplierDueToBolting,
                     self.plant.pInternode.minDaysToBolt, 1.0)
         self.checkIfSeedlingLeavesHaveAbscissed()
-        self.calculateDistanceFromFirstPhytomer()
 
     def checkIfSeedlingLeavesHaveAbscissed(self):
         """Port of PdInternode.checkIfSeedlingLeavesHaveAbscissed
@@ -182,15 +174,6 @@ class PdInternode(PdPlantPart):
                 aPhytomer = None
         return result
 
-    def calculateDistanceFromFirstPhytomer(self):
-        if self.phytomerAttachedTo is not None:
-            self.distanceFromFirstPhytomer_val = self.phytomerAttachedTo.distanceFromFirstPhytomer_val + 1
-        else:
-            self.distanceFromFirstPhytomer_val = 0
-
-    def distanceFromFirstPhytomer(self):
-        return self.distanceFromFirstPhytomer_val
-
     def firstPhytomerOnBranch(self):
         """Port of PdInternode.firstPhytomerOnBranch (uintern.pas): walk down
         only while the phytomer below links back via nextPlantPart (same
@@ -205,18 +188,6 @@ class PdInternode(PdPlantPart):
         if result is self:
             return None
         return result
-
-    def mainStemNodeCount(self):
-        count = 0
-        node = self.plant.firstPhytomer
-        while node is not None:
-            count += 1
-            node = node.nextPlantPart
-            if node is not None and node.isPhytomer():
-                pass
-            else:
-                break
-        return count
 
     def traverseActivity(self, mode, traverser):
         """Port of PdInternode.traverseActivity (uintern.pas).

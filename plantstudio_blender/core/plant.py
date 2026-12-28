@@ -2,8 +2,7 @@
 
 from .rng import PdRandom
 from . import math3d as umath
-from .meristem import (PdMeristem, kArrangementAlternate,
-                       kActivityNextDay, kActivityDemandVegetative,
+from .meristem import (PdMeristem, kActivityNextDay, kActivityDemandVegetative,
                        kActivityDemandReproductive, kActivityGrowVegetative,
                        kActivityGrowReproductive, kActivityStartReproduction,
                        kActivityVegetativeBiomassThatCanBeRemoved,
@@ -93,6 +92,8 @@ class PdPlant:
         self.firstPhytomer = None
         self.needToRecalculateColors = True
         self.turtle = None
+        self.poses = {}  # by hand changed parts, see posing.py
+        self.looks = {}  # what they add up to, made for each drawing
         self.tdoLibrary = None
         self.ageOfYoungestPhytomer = 0
         self._apicalMeristemCount = 0
@@ -114,7 +115,7 @@ class PdPlant:
         if self.age >= int(getattr(self.pGeneral, "ageAtMaturity", 0)):
             return
         fractionToMaturity = umath.safedivExcept(self.age, self.pGeneral.ageAtMaturity, 0)
-        newTotal = umath.max(0.0, umath.min(100.0,
+        newTotal = max(0.0, min(100.0,
                             100.0 * umath.scurve(fractionToMaturity,
                                                  self.pGeneral.growthSCurve.c1,
                                                  self.pGeneral.growthSCurve.c2)))
@@ -122,7 +123,7 @@ class PdPlant:
         self.totalBiomass_pctMPB = newTotal
 
         if self.floweringHasStarted:
-            fractionRepro = umath.max(0.0, self.pGeneral.fractionReproductiveAllocationAtMaturity_frn *
+            fractionRepro = max(0.0, self.pGeneral.fractionReproductiveAllocationAtMaturity_frn *
                                       umath.safedivExcept(
                                           self.age - self.ageAtWhichFloweringStarted,
                                           self.pGeneral.ageAtMaturity - self.ageAtWhichFloweringStarted, 0))
@@ -268,43 +269,6 @@ class PdPlant:
         return undistributed
 
     # ── helpers ──
-
-    def mainStemNodeCount(self):
-        count = 0
-        node = self.firstPhytomer
-        while node is not None:
-            count += 1
-            node = node.nextPlantPart if node.nextPlantPart is not None and node.nextPlantPart.isPhytomer() else None
-        return count
-
-    def countMeristems(self):
-        self._apicalMeristemCount = 0
-        self._axillaryMeristemCount = 0
-        traverser = PdTraverser(self)
-
-        def count_part(part):
-            if part.getName() == "meristem":
-                if part.isApical:
-                    self._apicalMeristemCount += 1
-                else:
-                    self._axillaryMeristemCount += 1
-
-        if self.firstPhytomer is not None:
-            stack = [self.firstPhytomer]
-            seen = set()
-            while stack:
-                part = stack.pop()
-                if part is None or id(part) in seen:
-                    continue
-                seen.add(id(part))
-                count_part(part)
-                stack.append(part.leftBranchPlantPart)
-                stack.append(part.rightBranchPlantPart)
-                stack.append(part.nextPlantPart)
-                stack.append(part.leftLeaf)
-                stack.append(part.rightLeaf)
-                if hasattr(part, "flowers"):
-                    stack.extend(part.flowers)
 
     def draw(self, turtle):
         self.turtle = turtle

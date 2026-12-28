@@ -14,12 +14,7 @@ Format:
 
 import os
 import json
-from .tdo_parser import Tdo
-
-_FIELD_TYPES = {
-    1: "float", 2: "smallint", 3: "color", 4: "boolean",
-    5: "tdo", 6: "enum", 8: "longint",
-}
+from .posing import parse_pose
 
 _registry = None
 
@@ -334,12 +329,14 @@ def _set_dict_attr(d, attr, ftype, value):
 
 
 class PlantSpecies:
-    """A parsed plant species: name + params."""
+    """A parsed plant species: name + params + poses (see posing.settle)."""
 
     def __init__(self, name):
         self.name = name
         from .params import PlantParams
         self.params = PlantParams()
+        self.poses = {}
+        self.damaged_poses = 0  # blocks of the file that were left out
 
     def __repr__(self):
         return f"PlantSpecies({self.name!r})"
@@ -369,6 +366,17 @@ def parse_pla_file(path):
             continue
         if current is None:
             continue
+        if line == "start posing change":
+            block = []
+            while i < len(lines) and "end posing change" not in lines[i]:
+                block.append(lines[i])
+                i += 1
+            try:
+                number, pose = parse_pose(block)
+                current.poses[number] = pose
+            except (KeyError, ValueError):
+                current.damaged_poses += 1
+            continue
         if "=" not in line or "[" not in line:
             continue
         # parameter line: Name [kFieldID] =value
@@ -387,19 +395,13 @@ def parse_pla_file(path):
         ftype = entry["type"]
         if ftype == 5:  # tdo — may be a name or an embedded block
             tdo = None
-            if value.startswith("start 3D object"):
-                # inline style: '=start 3D object' on the same line
-                block = []
-                while i < len(lines) and "end 3D object" not in lines[i]:
-                    block.append(lines[i])
-                    i += 1
-                i += 1  # consume end 3D object
-                tdos = _parse_tdo_block(block)
-                tdo = tdos[0] if tdos else None
-            elif i < len(lines) and lines[i].strip().startswith("start 3D object"):
-                # standard PlantStudio format: '=Name' on the param line,
-                # then '  start 3D object' ... '  end 3D object' on the
-                # following lines. The embedded block carries the geometry.
+            # embedded block: either '=start 3D object' on the same line,
+            # or the standard format — '=Name' on the param line, then
+            # '  start 3D object' ... '  end 3D object' on the following
+            # lines. The embedded block carries the geometry.
+            if value.startswith("start 3D object") or (
+                    i < len(lines)
+                    and lines[i].strip().startswith("start 3D object")):
                 block = []
                 while i < len(lines) and "end 3D object" not in lines[i]:
                     block.append(lines[i])

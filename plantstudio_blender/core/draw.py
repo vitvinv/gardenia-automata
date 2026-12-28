@@ -7,13 +7,16 @@ Each part draws itself into the turtle's mesh buffer:
 """
 
 from . import math3d as umath
-from .meristem import (kDirectionLeft, kDirectionRight, kArrangementOpposite,
-                       kActivityDraw, kGenderFemale, kGenderMale)
+from .meristem import (kDirectionRight, kArrangementOpposite, kActivityDraw,
+                       kGenderFemale, kGenderMale)
 from .traverser import PdTraverser
-from .mesh_buffer import PIPE_FACES
+# single shared helper (inflorescence imports draw only lazily inside
+# methods, so this top-level import cannot cycle)
+from .inflorescence import _gp
+
+from .posing import PLAIN, looks_of
 
 kDontTaper = 0
-kUseAmendment = 1
 
 # Plant part export indices — exact port of U3dexport.pas kExportPart*.
 # Every triangle/pipe emitted for a part is tagged with one of these ids so
@@ -174,12 +177,6 @@ def real_dxf_index(part, index):
     return index
 
 
-def _gp(obj, name, default=0.0):
-    if isinstance(obj, dict):
-        return obj.get(name, default)
-    return getattr(obj, name, default)
-
-
 def require_color(color, owner):
     """Return the faceColor or raise AssetError naming the missing asset."""
     from .tdo_parser import AssetError
@@ -211,17 +208,34 @@ def resolve_tdo(plant, tdo, owner=None):
     return tdo
 
 
-class DrawContext:
-    """Holds state while drawing a plant."""
-
-    def __init__(self, turtle):
-        self.turtle = turtle
-        self.materials = {}  # name -> color
+def _look(part):
+    """How posing changes a part."""
+    return part.plant.looks.get(part.partID, PLAIN)
 
 
-def draw_plant(plant, turtle):
+def _turn(part):
+    """Turn what comes next by the part's pose. Parts that begin with a stem
+    turn in _draw_stem_segment instead."""
+    look, turtle = _look(part), part.plant.turtle
+    turtle.rotateX(look.x * 256 / 360)
+    turtle.rotateY(look.y * 256 / 360)
+    turtle.rotateZ(look.z * 256 / 360)
+
+
+def _draw_tdo(part, tdo, scale, color, **tags):
+    """Draw a 3D object that belongs to a part."""
+    turtle = part.plant.turtle
+    turtle.mesh_buffer.start_part(part.partID)
+    turtle.drawTriangleSet(tdo, scale * _look(part).scale / 100, color, **tags)
+
+
+def draw_plant(plant, turtle, show_hidden=False):
     """Draw the whole plant into the turtle's mesh buffer."""
     plant.turtle = turtle
+    plant.looks = looks_of(plant)
+    if show_hidden:
+        plant.looks = {number: look._replace(hide=False)
+                       for number, look in plant.looks.items()}
     if plant.firstPhytomer is not None:
         turtle.push()
         # Saved posing rotation from the .pla (kStateRotationX/Y/Z, degrees),
@@ -254,7 +268,7 @@ def draw_plant(plant, turtle):
 
 def draw_internode(part):
     turtle = part.plant.turtle
-    if turtle is None:
+    if turtle is None or _look(part).hide:
         return
     if part.isFirstPhytomer and \
             getattr(part.plant.params.pRoot, "showsAboveGround", False):
@@ -266,9 +280,9 @@ def draw_internode(part):
         elif part.phytomerAttachedTo.rightBranchPlantPart is part:
             zAngle = zAngle + part.plant.pMeristem.branchingAngle
             turtle.rotateX(128)
-    length = umath.max(0.0, part.propFullLength() *
+    length = max(0.0, part.propFullLength() *
                        part.plant.pInternode.lengthAtOptimalFinalBiomassAndExpansion_mm)
-    width = umath.max(0.0, part.propFullWidth() *
+    width = max(0.0, part.propFullWidth() *
                       part.plant.pInternode.widthAtOptimalFinalBiomassAndExpansion_mm)
     # NOTE: no fallback for 0-length params — the original draws zero-length
     # internodes for such species (e.g. daylily: a leaf fan with no visible
@@ -276,7 +290,12 @@ def draw_internode(part):
     color = require_color(part.internodeColor,
                           f"species '{part.plant.name}' internode faceColor")
     _draw_stem_segment(part, length, width, zAngle, 0, color, kDontTaper,
-                       kExportPartInternode)
+                       kExportPartInternode, turned=True)
+
+
+def _back_color(tdo_params):
+    """Color of a 3D object's back side, None when it has none of its own."""
+    return getattr(tdo_params, "backfaceColor", None)
 
 
 def _draw_root_top(part):
@@ -309,14 +328,15 @@ def _draw_root_top(part):
         turtle.rotateX(_angle_with_sway(part, getattr(tdo_container, "xRotationBeforeDraw", 0.0)))
         turtle.rotateY(_angle_with_sway(part, getattr(tdo_container, "yRotationBeforeDraw", 0.0)))
         turtle.rotateZ(_angle_with_sway(part, getattr(tdo_container, "zRotationBeforeDraw", 0.0)))
-        turtle.drawTriangleSet(r_tdo.points, r_tdo.triangles, scale, color,
-                                part_id=kExportPartRootTop)
+        _draw_tdo(part, r_tdo, scale, color, part_id=kExportPartRootTop,
+                  back_color=_back_color(tdo_container))
         turtle.pop()
 
 
 def _draw_stem_segment(part, length, width, angleZ, angleY, color, taperIndex, dxfIndex,
-                       cap_start=False, cap_end=False):
-    """Draw a curved stem segment as pipe side faces only.
+                       turned=False):
+    """Draw a curved stem segment as pipe side faces only. turned: the part's
+    pose turns it (the first stem of a part; the others follow it).
 
     The original never draws pipe end caps — neither the screen path
     (KfTurtle.drawInMillimeters -> drawLineFromTo) nor the export path
@@ -334,8 +354,16 @@ def _draw_stem_segment(part, length, width, angleZ, angleY, color, taperIndex, d
         return
     pGeneral = part.plant.pGeneral
     lineDivisions = max(1, int(getattr(pGeneral, "lineDivisions", 3)))
+    look = _look(part)
+    length *= look.length / 100
+    width *= look.width / 100
     realAngleZ = angleZ
     realAngleY = angleY
+    if turned:
+        turtle.rotateX(look.x * 256 / 360)
+        realAngleY += look.y * 256 / 360
+        realAngleZ += look.z * 256 / 360
+    turtle.mesh_buffer.start_part(part.partID)
     if lineDivisions > 1:
         turnPortionZ = realAngleZ / lineDivisions
         turnPortionY = realAngleY / lineDivisions
@@ -350,7 +378,6 @@ def _draw_stem_segment(part, length, width, angleZ, angleY, color, taperIndex, d
     else:
         endWidth = width
 
-    turtle.setLineColor(color)
     # Reuse each division's exit ring as the next division's entry ring. This
     # keeps curved stems welded instead of creating duplicate internal shells.
     # The FIRST division's entry ring is its exit ring: the original builds
@@ -387,16 +414,13 @@ def _draw_stem_segment(part, length, width, angleZ, angleY, color, taperIndex, d
         prev_basis = end_basis
         # draw pipe for this segment
         start_pos = turtle.position()
-        turtle.setLineWidth(startPortionWidth)
         turtle.moveInMillimeters(segmentLength)
         end_pos = turtle.position()
         turtle.drawPipe(start_pos, end_pos,
                         startPortionWidth * turtle.scale_pixelsPerMm * 0.5,
                         endPortionWidth * turtle.scale_pixelsPerMm * 0.5,
-                        PIPE_FACES, color,
+                        turtle.stemSides, color,
                         basis_start=start_basis, basis_end=end_basis,
-                        cap_start=cap_start and (i == 0),
-                        cap_end=cap_end and isLast,
                         part_id=dxfIndex,
                         segment_index=i, segment_count=lineDivisions,
                         stroke_id=stroke_id)
@@ -404,49 +428,9 @@ def _draw_stem_segment(part, length, width, angleZ, angleY, color, taperIndex, d
 
 # ── leaf drawing ──
 
-def _semantic_leaf_record(leaf):
-    """Create a topology-independent diagnostic record for one leaf draw."""
-    plant = leaf.plant
-    turtle = getattr(plant, "turtle", None)
-    if turtle is None or not hasattr(turtle, "mesh_buffer"):
-        return None
-    if not hasattr(leaf, "_semantic_id"):
-        counter = getattr(plant, "_semantic_counter", 0) + 1
-        plant._semantic_counter = counter
-        leaf._semantic_id = f"leaf-{counter}"
-    record = {
-        "semantic_id": leaf._semantic_id,
-        "kind": "seedling_leaf" if leaf.isSeedlingLeaf else "leaf",
-        "status": "draw_started",
-        "has_fallen_off": bool(leaf.hasFallenOff),
-        "is_seedling": bool(leaf.isSeedlingLeaf),
-    }
-    turtle.mesh_buffer.semantic_records.append(record)
-    return record
-
-
-def _finish_semantic_leaf_record(leaf, record):
-    if record is None:
-        return
-    turtle = getattr(leaf.plant, "turtle", None)
-    records = getattr(getattr(turtle, "mesh_buffer", None), "triangle_set_records", [])
-    emitted = any(
-        item.get("semantic_id") == record["semantic_id"]
-        and item.get("part_id") in (kExportPartLeaf, kExportPartSeedlingLeaf)
-        and item.get("scale", 0) > 0
-        and item.get("triangles", 0) > 0
-        for item in records
-    )
-    record["has_geometry"] = emitted
-    record["status"] = "visible" if emitted else "suppressed_draw"
-
-
 def draw_leaf(leaf, direction):
-    record = _semantic_leaf_record(leaf)
     turtle = leaf.plant.turtle
-    if turtle is None or leaf.hasFallenOff:
-        if record is not None:
-            record["status"] = "suppressed_fallen"
+    if turtle is None or leaf.hasFallenOff or _look(leaf).hide:
         return
     turtle.push()
     if direction == kDirectionRight:
@@ -468,7 +452,7 @@ def draw_leaf(leaf, direction):
         _draw_stem_segment(leaf, length, width, angle, 0, petioleColor,
                            pLeaf.petioleTaperIndex,
                            real_dxf_index(leaf, kExportPartPetiole),
-                           cap_start=False)
+                           turned=True)
         st = getattr(leaf.plant.params, "seedlingTdoParams", None)
         seed_scale = getattr(st, "scaleAtFullSize", 0) or \
             getattr(leaf.plant.pSeedlingLeaf, "scaleAtFullSize", 20) or 20
@@ -485,17 +469,16 @@ def draw_leaf(leaf, direction):
         if pLeaf.compoundNumLeaflets <= 1:
             _draw_stem_segment(leaf, length, width, angle, 0, petioleColor,
                                pLeaf.petioleTaperIndex, kExportPartPetiole,
-                               cap_start=False)
+                               turned=True)
             _draw_leaflet(leaf, _leaf_scale(leaf))
         else:
             # compound leaves draw their main petiole first (original
             # drawWithDirection, kDontTaper), then the rachis/petiolet
             # structure — the port previously skipped the main petiole
             _draw_stem_segment(leaf, length, width, angle, 0, petioleColor,
-                               kDontTaper, kExportPartPetiole, cap_start=False)
+                               kDontTaper, kExportPartPetiole, turned=True)
             _draw_compound_leaf(leaf, length, width, angle, petioleColor)
     turtle.pop()
-    _finish_semantic_leaf_record(leaf, record)
 
 
 def _draw_leaf_tdo(leaf, scale):
@@ -521,9 +504,9 @@ def _draw_leaf_tdo(leaf, scale):
     turtle.rotateZ(-64)
     r_tdo = resolve_tdo(leaf.plant, tdo.object3D,
                         owner=f"species '{leaf.plant.name}' leafTdoParams.object3D")
-    turtle.drawTriangleSet(r_tdo.points, r_tdo.triangles, scale, faceColor,
-                            part_id=real_dxf_index(leaf, kExportPartLeaf),
-                            semantic_id=getattr(leaf, "_semantic_id", None))
+    _draw_tdo(leaf, r_tdo, scale, faceColor,
+              part_id=real_dxf_index(leaf, kExportPartLeaf),
+              back_color=_back_color(tdo))
 
 
 def _draw_stipule(leaf):
@@ -543,8 +526,13 @@ def _draw_stipule(leaf):
                               f"species '{leaf.plant.name}' stipuleTdoParams.faceColor")
         r_tdo = resolve_tdo(leaf.plant, tdoParams.object3D,
                             owner=f"species '{leaf.plant.name}' stipuleTdoParams.object3D")
-        turtle.drawTriangleSet(r_tdo.points, r_tdo.triangles, scale, color,
-                                part_id=kExportPartLeafStipule)
+        count = max(1, int(getattr(tdoParams, "repetitions", 1) or 1))
+        for _ in range(count):
+            if count > 1:
+                turtle.rotateY(256 / count)
+            _draw_tdo(leaf, r_tdo, scale, color,
+                      part_id=kExportPartLeafStipule,
+                      back_color=_back_color(tdoParams))
     turtle.pop()
 
 
@@ -586,7 +574,7 @@ def _leaf_scale(leaf):
             f"leaf TDO params missing for species '{leaf.plant.name}' "
             f"(pLeaf.leafTdoParams is None)")
     scale_at_full = tdo.scaleAtFullSize
-    if not scale_at_full:
+    if scale_at_full is None:
         raise AssetError(
             f"leaf TDO scale missing for species '{leaf.plant.name}' "
             f"(pLeaf.leafTdoParams.scaleAtFullSize is {scale_at_full!r})")
@@ -596,6 +584,8 @@ def _leaf_scale(leaf):
 def _draw_leaflet(leaf, scale):
     """DrawLeafOrLeaflet port: TDO at scale with rotations + rotateZ(-64)."""
     from .tdo_parser import AssetError
+    if scale == 0:
+        return  # leafless species, e.g. baby's breath
     turtle = leaf.plant.turtle
     pLeaf = leaf.plant.pLeaf
     tdo = leaf.plant.params.leafTdoParams
@@ -615,9 +605,9 @@ def _draw_leaflet(leaf, scale):
     turtle.rotateZ(-64)  # pull leaf up to plane of petiole
     faceColor = require_color(tdo.faceColor,
                               f"species '{leaf.plant.name}' leafTdoParams.faceColor")
-    turtle.drawTriangleSet(r_tdo.points, r_tdo.triangles, scale, faceColor,
-                            part_id=real_dxf_index(leaf, kExportPartLeaf),
-                            semantic_id=getattr(leaf, "_semantic_id", None))
+    _draw_tdo(leaf, r_tdo, scale, faceColor,
+              part_id=real_dxf_index(leaf, kExportPartLeaf),
+              back_color=_back_color(tdo))
 
 
 def _draw_compound_leaf(leaf, length, width, angle, petioleColor):
@@ -639,25 +629,27 @@ def _draw_compound_leaf(leaf, length, width, angle, petioleColor):
     def _bend_angle(count):
         """bendAngleForCompoundLeaf: curve the leaf as leaflets accumulate."""
         start = getattr(pLeaf, "compoundCurveAngleAtStart", 0.0) or 0.0
-        full = getattr(pLeaf, "compoundCurveAngleAtFullSize", 4.0) or 4.0
+        full = getattr(pLeaf, "compoundCurveAngleAtFullSize", 4.0)
         difference = abs(full - start)
         leaflet_effect = 0.75 + 0.25 * umath.safedivExcept(count, numLeaflets - 1, 0)
-        pfs_this = umath.max(0.0, umath.min(1.0, (0.25 + 0.75 * pfs) * leaflet_effect))
+        pfs_this = max(0.0, min(1.0, (0.25 + 0.75 * pfs) * leaflet_effect))
         if full > start:
             return start + difference * pfs_this
         return start - difference * pfs_this
 
-    if pinnate == 0:  # pinnate: rachis with alternating leaflets
+    if pinnate == 0:  # pinnate: leaflets along the rachis
+        opposite = int(getattr(pLeaf, "compoundPinnateLeafletArrangement", 0)) \
+            == kArrangementOpposite
         for i in range(numLeaflets, 0, -1):
-            if i != 1:
+            # opposite leaflets share a rachis segment, two by two
+            if i != 1 and (i % 2 == 1 or not opposite):
                 # draw the rachis segment to this leaflet
                 bend = _bend_angle(i)
                 _draw_stem_segment(
                     leaf, rachis_len, rachis_wid,
                     _compound_leaf_angle_with_sway(leaf, bend, i),
                     _compound_leaf_angle_with_sway(leaf, 0, i),
-                    petioleColor, kDontTaper, kExportPartPetiole,
-                    cap_start=False)
+                    petioleColor, kDontTaper, kExportPartPetiole)
             turtle.push()
             # petiole off the rachis: ±32°, alternating; terminal leaflet straight
             if i == 1:
@@ -670,8 +662,7 @@ def _draw_compound_leaf(leaf, length, width, angle, petioleColor):
                 leaf, scale * pLeaf.petioleLengthAtOptimalBiomass_mm * pfs,
                 scale * pLeaf.petioleWidthAtOptimalBiomass_mm * pfs,
                 0, _compound_leaf_angle_with_sway(leaf, lf_angle, i),
-                petioleColor, pLeaf.petioleTaperIndex, kExportPartPetiole,
-                cap_start=False)
+                petioleColor, pLeaf.petioleTaperIndex, kExportPartPetiole)
             _draw_leaflet(leaf, scale)
             turtle.pop()
     else:  # palmate: leaflets radiate from a point
@@ -685,8 +676,8 @@ def _draw_compound_leaf(leaf, length, width, angle, petioleColor):
             else:
                 leaflet_angle = angle_one * i
             _draw_stem_segment(leaf, rachis_len, rachis_wid, 0, leaflet_angle,
-                               petioleColor, kDontTaper, kExportPartPetiole,
-                               cap_start=False)
+                               petioleColor, pLeaf.petioleTaperIndex,
+                               kExportPartPetiole)
             _draw_leaflet(leaf, scale)
             turtle.pop()
 
@@ -696,15 +687,16 @@ def _draw_compound_leaf(leaf, length, width, angle, petioleColor):
 def draw_meristem(meristem):
     plant = meristem.plant
     turtle = plant.turtle
-    if turtle is None or meristem.isApical:
+    if turtle is None or meristem.isApical or _look(meristem).hide:
         return
     bud = plant.pAxillaryBud
     if bud is None or bud.scaleAtFullSize == 0 or bud.object3D is None:
         return
     daysToFullSize = 5
-    scale = (bud.scaleAtFullSize / 100.0) * umath.min(1.0, meristem.age / daysToFullSize)
+    scale = (bud.scaleAtFullSize / 100.0) * min(1.0, meristem.age / daysToFullSize)
     if scale <= 0:
         return
+    _turn(meristem)
     numParts = 5
     color = require_color(bud.faceColor,
                           f"species '{plant.name}' pAxillaryBud.faceColor")
@@ -717,8 +709,9 @@ def draw_meristem(meristem):
         turtle.rotateZ(_angle_with_sway(meristem, bud.zRotationBeforeDraw))
         r_tdo = resolve_tdo(plant, bud.object3D)
         if r_tdo is not None:
-            turtle.drawTriangleSet(r_tdo.points, r_tdo.triangles, scale, color,
-                                    part_id=kExportPartMeristem)
+            _draw_tdo(meristem, r_tdo, scale, color,
+                      part_id=kExportPartMeristem,
+                      back_color=_back_color(bud))
         turtle.pop()
 
 
@@ -751,7 +744,7 @@ def _all_flowers_drawn(inflor):
 
 def _length_or_width_at_age(inflor, p, starting, fraction):
     daysAll = _gp(p, "daysToAllFlowersCreated", 10)
-    ageBounded = umath.min(daysAll, inflor.daysSinceStartedMakingFlowers)
+    ageBounded = min(daysAll, inflor.daysSinceStartedMakingFlowers)
     if daysAll != 0:
         return umath.safedivExcept(starting * ageBounded, daysAll, 0) * fraction
     return starting * ageBounded * fraction
@@ -768,7 +761,8 @@ def _row_color(row, plant, key):
 
 
 def _draw_circle_of_tdos(part, tdo, color, pullBackAngle, scale, numParts,
-                         partsArranged, open_, isFruit=False, part_id=None):
+                         partsArranged, open_, isFruit=False, part_id=None,
+                         back_color=None):
     """Faithful port of PdFlowerFruit.drawCircleOfTdos (ufruit.py).
 
     open_: petals are pulled up to the plane of the stalk (rotateY(32));
@@ -801,11 +795,9 @@ def _draw_circle_of_tdos(part, tdo, color, pullBackAngle, scale, numParts,
                 # pulls the petal up to the plane of the stalk (perpendicular)
                 turtle.rotateY(32)
             turtle.rotateX(pullBackAngle)
-            turtle.drawTriangleSet(
-                tdo.points, tdo.triangles, scale, color,
-                part_id=part_id,
-                lifecycle_stage=getattr(part, "stage", None),
-            )
+            _draw_tdo(part, tdo, scale, color, part_id=part_id,
+                      lifecycle_stage=getattr(part, "stage", None),
+                      back_color=back_color)
             turtle.pop()
     else:
         turtle.push()
@@ -813,11 +805,9 @@ def _draw_circle_of_tdos(part, tdo, color, pullBackAngle, scale, numParts,
             turtle.rotateZ(-64)
         else:
             turtle.rotateZ(-pullBackAngle)
-        turtle.drawTriangleSet(
-            tdo.points, tdo.triangles, scale, color,
-            part_id=part_id,
-            lifecycle_stage=getattr(part, "stage", None),
-        )
+        _draw_tdo(part, tdo, scale, color, part_id=part_id,
+                  lifecycle_stage=getattr(part, "stage", None),
+                  back_color=back_color)
         turtle.pop()
     turtle.pop()
 
@@ -830,7 +820,7 @@ def draw_inflorescence(inflor):
     if turtle is None:
         return
     p = plant.pInflor[inflor.gender]
-    if not p or not inflor.flowers:
+    if not p or not inflor.flowers or _look(inflor).hide:
         return
     for flower in inflor.flowers:
         flower.hasBeenDrawn = False
@@ -879,8 +869,8 @@ def _draw_inflor_bracts(inflor, p):
             turtle.rotateY(-64)
             turtle.rotateX(64)
             turtle.rotateX(pull)
-            turtle.drawTriangleSet(r_tdo.points, r_tdo.triangles, scale, color,
-                                    part_id=bract_part)
+            _draw_tdo(inflor, r_tdo, scale, color, part_id=bract_part,
+                      back_color=_back_color(bract))
             turtle.pop()
             turtle.rotateX(turn)
     else:
@@ -888,8 +878,8 @@ def _draw_inflor_bracts(inflor, p):
         turtle.rotateY(-64)
         turtle.rotateX(64)
         turtle.rotateX(pull)
-        turtle.drawTriangleSet(r_tdo.points, r_tdo.triangles, scale, color,
-                                part_id=bract_part)
+        _draw_tdo(inflor, r_tdo, scale, color, part_id=bract_part,
+                  back_color=_back_color(bract))
         turtle.pop()
     turtle.pop()
 
@@ -924,7 +914,8 @@ def _draw_peduncle(inflor, p):
             f"inflorescence stalk color missing for species "
             f"'{inflor.plant.name}' (pInflor stalkColor is None)")
     _draw_stem_segment(inflor, length, width, zAngle, 0, color, kDontTaper,
-                       real_dxf_index(inflor, kExportPartInflorescenceStalkFemale))
+                       real_dxf_index(inflor, kExportPartInflorescenceStalkFemale),
+                       turned=True)
 
 
 def _draw_inflor_internode(inflor, p):
@@ -1076,6 +1067,9 @@ def _draw_flower_fruit(flower):
         return
     if getattr(flower, "hasFallenOff", False):
         return
+    if _look(flower).hide:
+        flower.hasBeenDrawn = True  # the stalk ends after its last flower
+        return
     p = plant.pFlower[flower.gender]
     if not p:
         return
@@ -1084,17 +1078,18 @@ def _draw_flower_fruit(flower):
     # original — NOT the inflorescence's optimalBiomass.
     if getattr(flower, "stage", "bud") in ("unripe_fruit", "ripe_fruit"):
         fruit_params = getattr(plant.params, "pFruit", None)
-        propFullSize = umath.min(1.0, umath.safedivExcept(
+        propFullSize = min(1.0, umath.safedivExcept(
             flower.liveBiomass_pctMPB + flower.deadBiomass_pctMPB,
             _gp(fruit_params, "optimalBiomass_pctMPB", 1.0), 0))
     else:
         # original computes propFullSize during growth as
         # min(1, (live + dead) / pFlower.optimalBiomass) — total biomass,
         # not just live (ufruit.pas kActivityGrowReproductive)
-        propFullSize = umath.min(1.0, umath.safedivExcept(
+        propFullSize = min(1.0, umath.safedivExcept(
             flower.liveBiomass_pctMPB + flower.deadBiomass_pctMPB,
             _gp(p, "optimalBiomass_pctMPB", 1.0), 0))
     turtle.push()
+    _turn(flower)
     stage = getattr(flower, "stage", None)
     if stage is None:
         stage = "open" if flower.isOpen and not flower.hasSetFruit else "bud"
@@ -1136,7 +1131,8 @@ def _draw_bud_row(flower, row, propFullSize, key):
                          _gp(row, "pullBackAngle", 0.0), scale,
                          int(_gp(row, "repetitions", 1)),
                          _gp(row, "radiallyArranged", True), False,
-                         part_id=real_dxf_index(flower, ROW_KEY_TO_BASE_PART[key]))
+                         part_id=real_dxf_index(flower, ROW_KEY_TO_BASE_PART[key]),
+                         back_color=_back_color(row))
 
 
 def _draw_open_flower(flower, p, propFullSize, drawAsOpening):
@@ -1170,7 +1166,8 @@ def _draw_open_flower(flower, p, propFullSize, drawAsOpening):
                              int(_gp(row, "repetitions", 1)),
                              _gp(row, "radiallyArranged", True), True,
                              part_id=real_dxf_index(
-                                 flower, ROW_KEY_TO_BASE_PART[key]))
+                                 flower, ROW_KEY_TO_BASE_PART[key]),
+                             back_color=_back_color(row))
         turtle.pop()
 
 
@@ -1205,8 +1202,8 @@ def _draw_floral_axis(flower, p, propFullSize, drawAsOpening, isStamen):
         for _ in range(num):
             turtle.push()
             if line_len > 0 and line_wid > 0:
-                length = umath.max(0.0, propFullSize * line_len)
-                width = umath.max(0.0, propFullSize * line_wid)
+                length = max(0.0, propFullSize * line_len)
+                width = max(0.0, propFullSize * line_wid)
                 angle = _angle_with_sway(flower, _gp(row, "pullBackAngle", 0.0))
                 if drawAsOpening:
                     angle = angle * propFullSize
@@ -1227,7 +1224,8 @@ def _draw_floral_axis(flower, p, propFullSize, drawAsOpening, isStamen):
                                      0.0, scale,
                                      int(_gp(row, "repetitions", 1)),
                                      _gp(row, "radiallyArranged", True), True,
-                                     part_id=tdo_part)
+                                     part_id=tdo_part,
+                                     back_color=_back_color(row))
             turtle.pop()
             addThisTime = int(addition + carryOver)
             carryOver = carryOver + addition - addThisTime
@@ -1281,10 +1279,12 @@ def draw_fruit(flower, plant):
     scale = (scale_at_full / 100.0) * prop_full_size
     # stage color: ripe uses faceColor, unripe uses alternateFaceColor
     # (fall back to faceColor if the alternate color is unset)
+    back = _back_color(tdo_container)
     if getattr(flower, "isRipe", False):
         color = tdo_container.faceColor
     else:
         color = getattr(tdo_container, "alternateFaceColor", None)
+        back = getattr(tdo_container, "alternateBackfaceColor", None) or back
         if color is None:
             color = tdo_container.faceColor
     if color is None:
@@ -1298,9 +1298,13 @@ def draw_fruit(flower, plant):
     fruit_part = kExportPartRipeFruit if getattr(flower, "isRipe", False) \
         else kExportPartUnripeFruit
     turtle.push()
-    turtle.rotateX(getattr(tdo_container, "xRotationBeforeDraw", 0.0) or 0.0)
-    turtle.rotateY(getattr(tdo_container, "yRotationBeforeDraw", 0.0) or 0.0)
-    turtle.rotateZ(getattr(tdo_container, "zRotationBeforeDraw", 0.0) or 0.0)
+    turtle.rotateX(_angle_with_sway(
+        flower, getattr(tdo_container, "xRotationBeforeDraw", 0.0) or 0.0))
+    turtle.rotateY(_angle_with_sway(
+        flower, getattr(tdo_container, "yRotationBeforeDraw", 0.0) or 0.0))
+    turtle.rotateZ(_angle_with_sway(
+        flower, getattr(tdo_container, "zRotationBeforeDraw", 0.0) or 0.0))
     _draw_circle_of_tdos(flower, r_tdo, color, pull_back, scale, reps, radial,
-                         False, isFruit=True, part_id=fruit_part)
+                         False, isFruit=True, part_id=fruit_part,
+                         back_color=back)
     turtle.pop()
