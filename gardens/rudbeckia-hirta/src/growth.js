@@ -99,9 +99,12 @@ const watchReload = (bootStage) => {
   })
 }
 
-// Weekly mode: "days until bloom: N" pill. Gardens without the legacy pill
-// markup (everything except thesunkenblimp) get one created here.
+// Weekly mode: "days until bloom: N" pill, "blooming" on Sunday. Set once: it
+// must name the day of the flower on screen, also when midnight passes.
+// Gardens without the legacy pill markup (everything except thesunkenblimp)
+// get one created here.
 const setupWeeklyPill = () => {
+  const left = DAYS - 1 - cycleDay()
   const mount = () => {
     let pill = document.getElementById('garden-countdown')
     if (!pill) {
@@ -116,13 +119,8 @@ const setupWeeklyPill = () => {
         + 'letter-spacing:.02em;line-height:1.3;white-space:nowrap;'
       document.body.appendChild(pill)
     }
-    const update = () => {
-      const left = DAYS - 1 - cycleDay()
-      pill.textContent = left === 0 ? 'in full bloom.' : `days until bloom: ${left}`
-      pill.style.display = 'block'
-    }
-    update()
-    window.setInterval(update, 60 * 1000)
+    pill.textContent = left === 0 ? 'blooming' : `days until bloom: ${left}`
+    pill.style.display = 'block'
   }
   if (document.body) mount()
   else document.addEventListener('DOMContentLoaded', mount)

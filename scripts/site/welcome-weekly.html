@@ -74,7 +74,7 @@ window.GARDEN_I18N = {
 <script>
   (function () {
     // Sticker loader: warm the browser cache with the heavy files the AR page
-    // (app.html) needs, with a byte-accurate progress bar.
+    // (app.html) needs, with a progress bar.
     var WEEKLY = '{{MODE}}' === 'weekly';
     var STAGE_COUNT = Number('{{COUNT}}') || 1;
     var STAGE_ASSET = '{{ASSET}}';
@@ -108,30 +108,37 @@ window.GARDEN_I18N = {
       pct.textContent = planted ? T('planted') : T('planting') + Math.max(0, lastPct) + '%';
     }
 
-    var received = 0, total = 0;
-    function fetchOne(url, weight) {
+    // [url, unpacked size]. The sizes are written down because the server only
+    // tells the packed one, while the stream below counts unpacked bytes. They
+    // may drift a little when 8th Wall updates: the bar waits at 99 %.
+    var CDN = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/';
+    var files = [
+      [CDN + 'xr-slam.js', 5540000],
+      ['external/runtime/runtime.js', 4340000],
+      [CDN + 'xr.js', 1040000],
+      ['image-targets/{{SLUG}}-sticker_luminance.png', 380000],
+      ['assets/background.glb', 5000],
+      ['assets/hider.glb', 6000]
+    ];
+    if (WEEKLY) files.push([STAGE_ASSET.replace('{nn}', ('0' + stageNow()).slice(-2)), 60000]);
+
+    var received = 0;
+    var total = files.reduce(function (sum, file) { return sum + file[1]; }, 0);
+    function fetchOne(url) {
       return fetch(url).then(function (res) {
-        var len = Number(res.headers.get('content-length')) || weight;
-        total += len;
-        if (!res.body || !res.body.getReader) {
-          received += len;
-          return null;
-        }
+        if (!res.body || !res.body.getReader) return res.blob();
         var reader = res.body.getReader();
-        function step(state) {
-          received += (state.value || {length: 0}).length;
+        return reader.read().then(function step(next) {
+          if (next.done) return null;
+          received += next.value.length;
           render();
-          return reader.read().then(function (next) {
-            return next.done ? null : step(next);
-          });
-        }
-        render();
-        return step({});
-      }).catch(function () { total += weight; received += weight; render(); });
+          return reader.read().then(step);
+        });
+      }).catch(function () { /* the AR page loads it itself */ });
     }
 
     function render() {
-      var p = total ? Math.min(100, Math.floor((received / total) * 100)) : 0;
+      var p = Math.min(99, Math.floor((received / total) * 100));
       if (p === lastPct) return;
       lastPct = p;
       fill.style.width = p + '%';
@@ -155,16 +162,8 @@ window.GARDEN_I18N = {
       renderPct();
       // Warm the browser cache with the heavy files the AR page needs,
       // so app.html boots from cache instead of a blank screen.
-      var files = [
-        'external/runtime/runtime.js',
-        'assets/background.glb',
-        'assets/hider.glb'
-      ];
-      if (WEEKLY) files.push(STAGE_ASSET.replace('{nn}', ('0' + stageNow()).slice(-2)));
       setTimeout(go, 20000); // never trap the user on the loader
-      Promise.all(files.map(function (url, i) {
-        return fetchOne(url, i === 0 ? 4200000 : 150000);
-      })).then(render).then(function () {
+      Promise.all(files.map(function (file) { return fetchOne(file[0]); })).then(function () {
         planted = true;
         lastPct = 100;
         fill.style.width = '100%';
