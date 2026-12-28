@@ -36,7 +36,8 @@ export function mount(host, opts) {
 
   // today's stage + the full-bloom stage (used only to frame the whole week)
   const wanted = day === last ? [urls[day]] : [urls[day], urls[last]];
-  const START_ROT = -0.45;
+  // radians; a clump that faces the viewer sets its own in plants.json
+  const START_ROT = opts.turn === undefined ? -0.45 : opts.turn;
 
   function group(gltf) {
     gltf.scene.traverse(function (o) {
@@ -61,6 +62,16 @@ export function mount(host, opts) {
     if (full !== shown) box.union(new THREE.Box3().setFromObject(shown));
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
+    // the points themselves: what stands closer to the camera than the centre
+    // looks bigger and would run out of a frame made for the box alone
+    const points = [];
+    full.traverse(function (o) {
+      if (!o.isMesh) return;
+      const position = o.geometry.attributes.position;
+      for (let i = 0; i < position.count; i++) {
+        points.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld).sub(center));
+      }
+    });
     shown.position.sub(center);
 
     const halfW = size.x / 2;
@@ -76,7 +87,11 @@ export function mount(host, opts) {
       camera.aspect = w / h;
       const vfov = THREE.MathUtils.degToRad(camera.fov);
       const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-      const dist = Math.max(halfH / Math.tan(vfov / 2), halfW / Math.tan(hfov / 2)) * 1.08;
+      const tanV = Math.tan(vfov / 2), tanH = Math.tan(hfov / 2);
+      let dist = Math.max(halfH / tanV, halfW / tanH) * 1.08;
+      points.forEach(function (p) {
+        dist = Math.max(dist, p.z + Math.max(Math.abs(p.y) / tanV, Math.abs(p.x) / tanH) * 1.05);
+      });
       camera.position.set(0, 0, dist);
       camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();

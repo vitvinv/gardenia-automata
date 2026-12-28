@@ -70,10 +70,10 @@ the "← All gardens" / "← Back to the plant" footer link.
   Full Bloom • Come back tomorrow`, today's label underlined (`is-today`,
   `aria-current`).
 - `scripts/site/plants.json` — EN/RU name, description, Wikipedia link per
-  coded garden.
+  coded garden, and an optional `turn` (radians) of the plant on its page.
 - `scripts/site/cards/<slug>.webp` — the author's card art (640 px);
   `<slug>-plant-1..7.webp` — the opened face per weekday: still renders of the
-  day's growth stage (`scripts/render_card.html`, dark ground; 3–22 KB
+  day's growth stage (`scripts/render_card.html`, dark ground; 3–43 KB
   each) so cards stay cheap on phones and show the plant as it is today. All
   seven days are shot from one camera framed on the full-bloom stage (the
   same page does it) — no per-day zoom, the sprout stays small at
@@ -84,12 +84,15 @@ the "← All gardens" / "← Back to the plant" footer link.
   `STAGES` at the top: ranunculus = 'buttercup' seed 5957, days
   [16,23,30,37,44,51,57]; rudbeckia-hirta = the Wildflowers-library
   `'black-eyed Susan'` (lowercase b — the `'Black-eyed Susan'` entries in the
-  other .pla files are another, orange-flowered plant), seed 4118, days
-  [12,20,28,35,42,50,58]. The last day is the plant from the `.blend`. The week
+  other .pla files are another, orange-flowered plant), days
+  [12,20,28,35,42,50,58], a clump of eleven plants grown from six seeds. Its
+  places, turns and sizes are the `clump` list; a garden without one takes them
+  from the Blender export in `assets/plants/`. The week
   starts at a visible young plant (28 % of the full height): days 3–8 vanish on
   the dark AR sticker. `--heights` prints the height at each age, to pick the
   days of a new flower. The models are halved with `core/decimate.py` and hold
-  no normals, so the viewer shades them flat; the full-bloom buttercup is 61 KB.
+  no normals, so the viewer shades them flat; the full-bloom buttercup is 61 KB,
+  the Susan clump 115 KB (each seed is stored once).
 - `scripts/test_plant_stages.py` — fails when a new core would change a flower
   that is already on stickers.
 - `scripts/site/print/<slug>.webp` — 1200 px sticker art for the print page.

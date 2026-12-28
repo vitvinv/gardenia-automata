@@ -65,7 +65,8 @@ the Smooth-by-Angle shading) and makes `background` unlit black
 (KHR_materials_unlit, no shading). Jobs and output paths are listed at the top
 of the script: `background` -> `core/assets/background.glb`, `hider` ->
 `core/assets/hider.glb`, one plant job per garden ->
-`gardens/<slug>/src/assets/plants/<slug>.glb`. The scene objects all sit at
+`gardens/<slug>/src/assets/plants/<slug>.glb`. (The weekly models of a garden with
+a `clump` in `scripts/plant_stages.py` ignore that file.) The scene objects all sit at
 position 0 / scale 1 in Studio, so whatever is exported lands where modelled.
 The 3:4 crop in the target json (`add_image_target.py --crop`) only decides what
 is tracked; it does not move the origin. `sticker_plate.py` is the older

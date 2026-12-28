@@ -20,12 +20,13 @@ Each stage is grown by the PlantStudio core, then halved by core/decimate.py
   * shared points are stored once and there are NO normals: by the glTF spec the
     viewer then shades every triangle flat. Averaged smooth normals went dark on
     thin petals, and stored flat ones double the file;
-  * the nodes repeat the transforms of the garden's assets/plants/<slug>.glb
-    (the Blender export), so black-eyed Susan stays a clump of three.
+  * the plants stand where the garden's assets/plants/<slug>.glb (the Blender
+    export) has them, or where "clump" in STAGES puts them.
 """
 import argparse
 import hashlib
 import json
+import math
 import struct
 from pathlib import Path
 
@@ -42,10 +43,22 @@ RATIO = 0.5  # 0.2 is visibly rougher
 # files) at day 58. The last day is always the AR plant. Monday has to read as a
 # sprout on a phone: day 3-8 plants are only 5-14 % of the full height and vanish
 # on the dark sticker, so the week starts at about 28 % (see --heights).
+#
+# "clump": several plants of the species, each (seed, x, z, turn in degrees,
+# scale) in sticker widths, instead of the Blender export. These eleven were
+# picked and turned so that on Sunday every flower faces the viewer (seed 4118
+# holds its flower flat, seen from the edge) and nothing leaves the window box.
 STAGES = {
     "ranunculus": {"species": "buttercup", "seed": 5957, "days": [16, 23, 30, 37, 44, 51, 57]},
-    "rudbeckia-hirta": {"species": "black-eyed Susan", "seed": 4118, "days": [12, 20, 28, 35, 42, 50, 58]},
+    "rudbeckia-hirta": {"species": "black-eyed Susan", "days": [12, 20, 28, 35, 42, 50, 58],
+                        "clump": [(43, .167, -.44, 237.6, 2.621), (18, .072, -.40, 317.8, 2.150),
+                                  (21, .263, -.41, 251.5, 2.110), (57, .138, -.34, 274.9, 2.025),
+                                  (35, .168, -.32, 244.0, 1.877), (18, .039, -.28, 278.8, 1.664),
+                                  (101, .283, -.28, 263.5, 1.752), (57, .155, -.24, 283.5, 1.583),
+                                  (18, .088, -.20, 300.7, 1.286), (21, .235, -.18, 267.3, 1.214),
+                                  (35, .097, -.13, 238.3, 1.020)]},
 }
+FLOOR = -0.467  # the bottom of the window box, where the clumps stand
 
 
 def garden_src(slug):
@@ -57,10 +70,24 @@ def libraries():
             TdoLibrary.from_file(str(DATA_DIR / "3D object library.tdo")))
 
 
-def grow(slug, day, libs):
+def seeds(slug):
+    """The different plants of a garden, each grown once."""
     cfg = STAGES[slug]
+    return sorted({plant[0] for plant in cfg["clump"]}) if "clump" in cfg else [cfg["seed"]]
+
+
+def grow(slug, day, libs, seed):
     lib, tdo_lib = libs
-    return grow_mesh(lib.get(cfg["species"]), day, cfg["seed"], tdo_lib)
+    return grow_mesh(lib.get(STAGES[slug]["species"]), day, seed, tdo_lib)
+
+
+def halved(slug, n, libs):
+    """{seed: the halved mesh of stage n}."""
+    out = {}
+    for seed in seeds(slug):
+        full = grow(slug, STAGES[slug]["days"][n - 1], libs, seed)
+        out[seed] = simplify_mesh(full["vertices"], full["faces"], full["face_colors"], RATIO)
+    return out
 
 
 def read_glb(path):
@@ -71,18 +98,21 @@ def read_glb(path):
 
 
 def ar_nodes(slug):
-    """Names and transforms of the plants in the garden's Blender export."""
+    """Names, transforms and mesh numbers (as in seeds()) of the garden's plants."""
+    cfg = STAGES[slug]
+    if "clump" in cfg:
+        return [{"name": f"{slug}_{seed}", "mesh": seeds(slug).index(seed), "translation": [x, FLOOR, z],
+                 "rotation": [0, math.sin(math.radians(turn) / 2), 0, math.cos(math.radians(turn) / 2)],
+                 "scale": [scale] * 3}
+                for seed, x, z, turn, scale in cfg["clump"]]
     doc, _ = read_glb(garden_src(slug) / "assets" / "plants" / f"{slug}.glb")
     keep = ("name", "translation", "rotation", "scale")
-    return [{k: n[k] for k in keep if k in n} for n in doc["nodes"] if "mesh" in n]
+    return [{**{k: n[k] for k in keep if k in n}, "mesh": 0} for n in doc["nodes"] if "mesh" in n]
 
 
-def stage_glb(slug, n, data):
-    """The GLB bytes of one stage."""
-    points = np.asarray(to_gltf_vertices(data["vertices"]), dtype=np.float32)
-    faces = np.asarray(data["faces"])
-    colors, group = np.unique(np.asarray(data["face_colors"]), axis=0, return_inverse=True)
-    views, accessors, prims, materials, blob = [], [], [], [], b""
+def stage_glb(slug, n, plants):
+    """The GLB bytes of one stage; plants is what halved() returns."""
+    views, accessors, meshes, materials, blob = [], [], [], {}, b""
 
     def add(array, target, **accessor):
         nonlocal blob
@@ -92,33 +122,41 @@ def stage_glb(slug, n, data):
         blob += raw + b"\x00" * (-len(raw) % 4)
         return len(accessors) - 1
 
-    for c, color in enumerate(colors.tolist()):
-        used, index = np.unique(faces[group.ravel() == c], return_inverse=True)
-        p = points[used]
-        prims.append({
-            "attributes": {"POSITION": add(p, 34962, componentType=5126, type="VEC3",
-                                           min=p.min(axis=0).tolist(), max=p.max(axis=0).tolist())},
-            # shortcut: 16-bit indices, up to 65535 points of one colour
-            "indices": add(index.ravel().astype(np.uint16), 34963, componentType=5123, type="SCALAR"),
-            "material": c,
-        })
-        if len(used) > 65535:
-            raise SystemExit(f"plant_stages: {slug} stage {n} has too many points for 16-bit indices")
-        materials.append({
-            "name": "{}_mat_{}_{}_{}".format(slug, *color),
-            "doubleSided": True,
-            "pbrMetallicRoughness": {"baseColorFactor": [v / 255 for v in color] + [1],
-                                     "metallicFactor": 0, "roughnessFactor": 0.6},
-        })
-    nodes = [{**node, "mesh": 0, "name": f"{node.get('name', slug)}_stage_{n:02d}.{i:03d}"}
+    for seed, data in plants.items():
+        points = np.asarray(to_gltf_vertices(data["vertices"]), dtype=np.float32)
+        faces = np.asarray(data["faces"])
+        colors, group = np.unique(np.asarray(data["face_colors"]), axis=0, return_inverse=True)
+        prims = []
+        for c, color in enumerate(colors.tolist()):
+            used, index = np.unique(faces[group.ravel() == c], return_inverse=True)
+            if len(used) > 65535:
+                raise SystemExit(f"plant_stages: {slug} stage {n} has too many points for 16-bit indices")
+            p = points[used]
+            name = "{}_mat_{}_{}_{}".format(slug, *color)
+            materials.setdefault(name, {
+                "name": name,
+                "doubleSided": True,
+                "pbrMetallicRoughness": {"baseColorFactor": [v / 255 for v in color] + [1],
+                                         "metallicFactor": 0, "roughnessFactor": 0.6},
+            })
+            prims.append({
+                "attributes": {"POSITION": add(p, 34962, componentType=5126, type="VEC3",
+                                               min=p.min(axis=0).tolist(), max=p.max(axis=0).tolist())},
+                # shortcut: 16-bit indices, up to 65535 points of one colour
+                "indices": add(index.ravel().astype(np.uint16), 34963, componentType=5123, type="SCALAR"),
+                "material": list(materials).index(name),
+            })
+        meshes.append({"name": f"{slug}_stage_{n:02d}" + (f"_{seed}" if len(plants) > 1 else ""),
+                       "primitives": prims})
+    nodes = [{**node, "name": f"{node.get('name', slug)}_stage_{n:02d}.{i:03d}"}
              for i, node in enumerate(ar_nodes(slug))]
     doc = json.dumps({
         "asset": {"version": "2.0", "generator": "gardenia-automata plant_stages.py"},
         "scene": 0,
         "scenes": [{"nodes": list(range(len(nodes)))}],
         "nodes": nodes,
-        "meshes": [{"name": f"{slug}_stage_{n:02d}", "primitives": prims}],
-        "materials": materials,
+        "meshes": meshes,
+        "materials": list(materials.values()),
         "accessors": accessors,
         "bufferViews": views,
         "buffers": [{"byteLength": len(blob)}],
@@ -167,18 +205,18 @@ def update_refs(slug):
 def build(slug, libs):
     stage_file(slug, 1).parent.mkdir(parents=True, exist_ok=True)
     for n, day in enumerate(STAGES[slug]["days"], start=1):
-        full = grow(slug, day, libs)
-        data = simplify_mesh(full["vertices"], full["faces"], full["face_colors"], RATIO)
-        glb = stage_glb(slug, n, data)
+        plants = halved(slug, n, libs)
+        glb = stage_glb(slug, n, plants)
         stage_file(slug, n).write_bytes(glb)
-        print(f"{slug} stage {n} (day {day}): {len(full['faces'])} -> {len(data['faces'])} faces, "
-              f"{len(glb) / 1024:.0f} KB")
+        nodes = ar_nodes(slug)
+        faces = sum(len(plants[seeds(slug)[node["mesh"]]]["faces"]) for node in nodes)
+        print(f"{slug} stage {n} (day {day}): {len(nodes)} plants, {faces} faces, {len(glb) / 1024:.0f} KB")
     update_refs(slug)
 
 
 def print_heights(slug, libs):
     last = STAGES[slug]["days"][-1]
-    heights = {day: np.ptp([v[2] for v in grow(slug, day, libs)["vertices"]] or [0])
+    heights = {day: np.ptp([v[2] for v in grow(slug, day, libs, seeds(slug)[0])["vertices"]] or [0])
                for day in [*range(4, last, 4), last]}
     print(f"{slug}, height as a share of day {last}:")
     for day, height in heights.items():

@@ -20,6 +20,7 @@
     }
   },
   "rudbeckia-hirta": {
+    "turn": -0.1,
     "name": {
       "en": "Black-eyed Susan",
       "ru": "Рудбекия волосистая"

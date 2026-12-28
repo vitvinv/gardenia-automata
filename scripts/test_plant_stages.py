@@ -8,8 +8,8 @@ import json
 import numpy as np
 import pytest
 
-from plant_stages import (RATIO, STAGES, garden_src, grow, libraries, read_glb,
-                          simplify_mesh, stage_file, stage_glb, stage_rev)
+from plant_stages import (STAGES, garden_src, halved, libraries, read_glb,
+                          stage_file, stage_glb, stage_rev)
 
 
 @pytest.fixture(scope="module")
@@ -18,27 +18,26 @@ def libs():
 
 
 def triangles(doc, blob):
-    """{material name: its triangles as points, in one fixed order}."""
+    """{(mesh, material name): its triangles as points, in one fixed order}."""
     def array(index, dtype, width):
         accessor = doc["accessors"][index]
         start = doc["bufferViews"][accessor["bufferView"]]["byteOffset"]
         return np.frombuffer(blob, dtype, accessor["count"] * width, start).reshape(-1, width)
 
     out = {}
-    for prim in doc["meshes"][0]["primitives"]:
-        points = array(prim["attributes"]["POSITION"], np.float32, 3)
-        index = array(prim["indices"], np.uint16, 1).ravel()
-        out[doc["materials"][prim["material"]]["name"]] = points[index]
+    for m, mesh in enumerate(doc["meshes"]):
+        for prim in mesh["primitives"]:
+            points = array(prim["attributes"]["POSITION"], np.float32, 3)
+            index = array(prim["indices"], np.uint16, 1).ravel()
+            out[m, doc["materials"][prim["material"]]["name"]] = points[index]
     return out
 
 
 @pytest.mark.parametrize("n", range(1, 8))
 @pytest.mark.parametrize("slug", STAGES)
 def test_committed_stage_is_reproducible(slug, n, libs, tmp_path):
-    full = grow(slug, STAGES[slug]["days"][n - 1], libs)
-    data = simplify_mesh(full["vertices"], full["faces"], full["face_colors"], RATIO)
     fresh_file = tmp_path / "fresh.glb"
-    fresh_file.write_bytes(stage_glb(slug, n, data))
+    fresh_file.write_bytes(stage_glb(slug, n, halved(slug, n, libs)))
     fresh, committed = read_glb(fresh_file), read_glb(stage_file(slug, n))
     assert fresh[0]["nodes"] == committed[0]["nodes"]
     fresh, committed = triangles(*fresh), triangles(*committed)
@@ -47,6 +46,22 @@ def test_committed_stage_is_reproducible(slug, n, libs, tmp_path):
         assert points.shape == committed[color].shape, color
         # 0.1 mm on a 20 cm plant: rounding differs a little between systems
         assert np.allclose(points, committed[color], atol=1e-4), color
+
+
+@pytest.mark.parametrize("n", range(1, 8))
+@pytest.mark.parametrize("slug", [s for s in STAGES if "clump" in STAGES[s]])
+def test_clump_stays_inside_the_window_box(slug, n):
+    """A leaf through the side wall hangs in the air next to the sticker."""
+    doc, blob = read_glb(stage_file(slug, n))
+    parts = triangles(doc, blob)
+    for node in doc["nodes"]:
+        points = np.concatenate([p for (m, _), p in parts.items() if m == node["mesh"]]).reshape(-1, 3)
+        _, y, _, w = node["rotation"]
+        sin, cos = 2 * y * w, 1 - 2 * y * y
+        turned = points @ np.array([[cos, 0, -sin], [0, 1, 0], [sin, 0, cos]])
+        placed = turned * node["scale"] + node["translation"]
+        low, high = placed.min(axis=0), placed.max(axis=0)
+        assert (low > (-0.162, -0.474, -0.63)).all() and (high < (0.469, 0.474, 0.03)).all(), node["name"]
 
 
 @pytest.mark.parametrize("slug", STAGES)

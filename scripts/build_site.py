@@ -184,6 +184,8 @@ def build(out, preview):
                 "wiki": plant["wiki"],
                 "stages": stages,
             }
+            if "turn" in plant:
+                plant_data["turn"] = plant["turn"]
 
         if welcome:
             cfg = growth_cfg(g)
