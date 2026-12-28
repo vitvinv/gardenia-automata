@@ -102,7 +102,9 @@ def ar_nodes(slug):
     cfg = STAGES[slug]
     if "clump" in cfg:
         return [{"name": f"{slug}_{seed}", "mesh": seeds(slug).index(seed), "translation": [x, FLOOR, z],
-                 "rotation": [0, math.sin(math.radians(turn) / 2), 0, math.cos(math.radians(turn) / 2)],
+                 # rounded: the last digit of sin and cos differs between systems
+                 "rotation": [0, round(math.sin(math.radians(turn) / 2), 6),
+                              0, round(math.cos(math.radians(turn) / 2), 6)],
                  "scale": [scale] * 3}
                 for seed, x, z, turn, scale in cfg["clump"]]
     doc, _ = read_glb(garden_src(slug) / "assets" / "plants" / f"{slug}.glb")
